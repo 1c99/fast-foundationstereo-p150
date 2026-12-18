@@ -1,0 +1,23 @@
+{
+ "info": {
+  "backend": "tt",
+  "profile": "fast",
+  "hardware": "p150",
+  "boot_ms": 3895.8
+ },
+ "predict": {
+  "grid_max_abs_px": 0.0821075439453125,
+  "median_abs_px": 0.009973526000976562,
+  "timing_ms": {
+   "decode": 17.892,
+   "lock_wait": 0.002,
+   "preprocess": 2.009,
+   "model": 258.326,
+   "total": 260.335,
+   "request_total": 310.496
+  }
+ },
+ "mismatched_pair_status": 400,
+ "result": "PASS",
+ "failures": []
+}

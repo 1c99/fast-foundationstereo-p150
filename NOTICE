@@ -1,0 +1,30 @@
+fast-foundationstereo-p150
+Copyright 2026 1c99
+
+The port and serving code in this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+It is unofficial and is not affiliated with or endorsed by Tenstorrent, NVIDIA, ETH Zurich or Hugging Face.
+
+Research use only. Not a medical device. Not for diagnosis or treatment. Not for driving, navigation or any other
+safety-relevant use.
+
+Model weights (not included in this repository)
+  nvidia/c-fast-foundationstereo, commit c71bfc0e017e140d41453d7da632cd5dd6208171, file model_best_bp2_serialize.pth
+  https://huggingface.co/nvidia/c-fast-foundationstereo
+  NVIDIA Open Model Agreement
+  (https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/).
+  Downloaded from that repository at run time and not redistributed here.
+
+Third-party code used or followed
+  tt-metal / TTNN v0.81.0-rc1 (18b718f8cc9c9f15ecec754e28489d1dc915dd81), Tenstorrent, Apache-2.0, unmodified.
+  NVIDIA TAO tao-pytorch (github.com/NVIDIA-TAO/tao-pytorch, commit e57dec31220b2a2c45eaeabd2d91e982fe71f3bb),
+  Apache-2.0: the fp32 and bf16 CPU references of the accuracy check run its FastFoundationStereo implementation,
+  checked out separately and not included here. The network in code/tt_ffs/model.py is re-implemented from the
+  checkpoint's module tree. The NVlabs research code, under its own research-only licence, is not used.
+  tt-med-common (code/tt_ffs/_vendor/tt_med_common), the shared code of the tt-med ports, Apache-2.0.
+
+Data
+  code/tt_ffs/samples/ holds a synthetic stereo pair rendered from seeded noise by code/scripts/make_samples.py,
+  Apache-2.0. No third-party image ships.
+  The accuracy check ran on ETH3D two-view training scenes (www.eth3d.net). No ETH3D image, ground truth, or number
+  derived from the ETH3D ground truth is included in this repository; code/scripts/fetch_samples.sh downloads the
+  scenes from eth3d.net for users who accept the ETH3D terms. The repository holds no patient data.

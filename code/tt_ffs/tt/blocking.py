@@ -1,0 +1,44 @@
+"""conv3d blocking: (C_in_block, C_out_block, T_out_block, H_out_block, W_out_block) for one layer.
+
+Constraints of ttnn.experimental.conv3d at 18b718f8 (conv3d device code): C_in_block divides the padded C_in and is a
+multiple of 32; C_out_block is a multiple of 32 dividing the padded C_out with a tile count in {1, 2, 4}; one weight
+block (kernel volume * C_in_block / 32 by C_out_block / 32 tiles) must fit in L1, capped at 216 tiles.
+"""
+
+ALIGN = 32
+MAX_WEIGHT_TILES = 216
+TARGET_VOXELS = 256   # p150 sweep (code/scripts/conv3d_sweep.py): 4x4x16 blocks beat 1x4x16 by 1.6x at 48x120x160
+
+
+def _divisors_aligned(c: int):
+    return [d for d in range(ALIGN, c + 1, ALIGN) if c % d == 0]
+
+
+def c_in_block(cin: int, kernel_volume: int, n_t: int) -> int:
+    fits = [d for d in _divisors_aligned(cin) if (kernel_volume * d // ALIGN) * n_t <= MAX_WEIGHT_TILES]
+    return max(fits) if fits else ALIGN
+
+
+def c_out_block(cout: int, kernel_volume: int = 1, dst_tiles: int = 4) -> int:
+    n_t = -(-cout // ALIGN)
+    fits = [d for d in (4, 2, 1) if d <= dst_tiles and n_t % d == 0 and kernel_volume * d <= MAX_WEIGHT_TILES]
+    if not fits:
+        raise ValueError(f"a {kernel_volume}-tap conv3d kernel does not fit one L1 weight block")
+    return fits[0] * ALIGN
+
+
+def spatial_block(out_dhw, stride=(1, 1, 1)):
+    """W up to 16 and H up to 4 output voxels per block; T takes the rest of the voxel target. Strided convs keep
+    the 64-voxel blocks of the earlier ports (the sweep covered stride 1 only)."""
+    d, h, w = out_dhw
+    w_b = min(w, 16)
+    h_b = min(h, 4)
+    target = TARGET_VOXELS if tuple(stride) == (1, 1, 1) else 64
+    t_b = min(d, max(1, target // (w_b * h_b)))
+    return t_b, h_b, w_b
+
+
+def conv3d_blocking(cin: int, cout: int, kernel, out_dhw, stride=(1, 1, 1)):
+    kv = kernel[0] * kernel[1] * kernel[2]
+    cout_b = c_out_block(cout, kv)
+    return (c_in_block(cin, kv, cout_b // ALIGN), cout_b) + spatial_block(out_dhw, stride)

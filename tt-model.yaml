@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: Apache-2.0
+# tt-model-manager container manifest (schema 5.1): C-Fast-FoundationStereo (nvidia/c-fast-foundationstereo, real-time
+# stereo disparity) on one Tenstorrent Blackhole p150, served by its own FastAPI app (kind tt-dit-server).
+#
+# Run every tt-model command from this directory: source.tt_metal and extra_code[].root resolve against the process
+# CWD, not this file; --out must point outside this directory (package deletes <out>/<name> first).
+#   python -c "from tt_kernel.container_manifest import load_container_manifest as L; L('tt-model.yaml', check_sources=True)"
+#   tt-model package --container tt-model.yaml --out <out>
+#   bash code/scripts/container_smoke.sh <out>/fast-foundationstereo-p150 --profile accurate   (and --profile fast)
+#   tt-model push <out>/fast-foundationstereo-p150 --publish
+schema: "5.1"
+
+repo: "1c99/fast-foundationstereo-p150"
+name: "fast-foundationstereo-p150"
+
+# A pointer, never baked into the image: the one checkpoint file at a pinned commit. The app checks its sha256
+# before unpickling it (code/tt_ffs/weights.py).
+weights:
+  repo: "nvidia/c-fast-foundationstereo"
+  revision: "c71bfc0e017e140d41453d7da632cd5dd6208171"
+  allow_patterns: ["model_best_bp2_serialize.pth"]
+
+kind: tt-dit-server
+arch: blackhole
+
+source:
+  # tt-metal v0.81.0-rc1, unmodified.
+  tt_metal:
+    repo: "https://github.com/tenstorrent/tt-metal.git"
+    ref: "18b718f8cc9c9f15ecec754e28489d1dc915dd81"
+  # Schema minimum: the port imports nothing from tt-metal's models/.
+  code:
+    - models/common/lightweightmodule.py
+  # Allowlist: the package (samples and tests included), scripts, PYTHON.md. Nothing under eval/ or packaging/ ships.
+  extra_code:
+    - root: code
+      paths:
+        - "tt_ffs"
+        - scripts
+        - PYTHON.md
+  ubuntu: "22.04"
+  python: "3.12"
+
+runtime:
+  app: "tt_ffs.server.app:app"
+  mesh_shape_env: TT_MESH_SHAPE
+  # On top of the kind defaults (fastapi, uvicorn, pydantic>=2, pillow). numpy stays < 2 (ttnn). torch==2.11.0 (CPU
+  # wheel) is the WAVEFIVE reference environment and tt-metal 18b718f8's own pin. tt-model reads that pin only from a
+  # local tt-metal tree; source.tt_metal here is a git ref, so it is pinned explicitly.
+  packages:
+    - "torch==2.11.0"
+    - "numpy>=1.24.4,<2"
+    - huggingface_hub
+    - safetensors
+
+serve:
+  port: 20000
+  hardware: p150
+  mesh_device: P150
+  env:
+    TT_WEIGHTS_REVISION: "c71bfc0e017e140d41453d7da632cd5dd6208171"
+    TT_METAL_VISIBLE_DEVICES: "0"
+    # The weights repo is public and ungated: never send a token from the mounted HF cache.
+    HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+    FFS_BACKEND: "tt"
+
+serve_profiles:
+  - name: fast
+    description: "bf16 weights; backbone and cost-filtering convs and matmuls at HiFi2 with fp32 accumulation; refinement, lookup, soft-argmin and the running disparity as in accurate"
+    env:
+      FFS_PROFILE: fast
+  - name: accurate
+    description: "bf16 weights, every conv and matmul at HiFi4 with fp32 accumulation; GWC normalisation, soft-argmin, lookup grids and the running disparity in fp32"
+    env:
+      FFS_PROFILE: accurate
+default_profile: accurate
+
+# Build-time assertions, run inside the finished image without a device or weights.
+verify:
+  - "import tt_ffs.server.app as a; assert a.app"
+  - "from tt_ffs.server.app import parse_mesh_shape as p; assert p('1x1') == p('(1, 1)') == p('1,1') == (1, 1)"
+  - "import numpy; assert int(numpy.__version__.split('.')[0]) < 2, numpy.__version__"
+  - "import numpy, torch, PIL, safetensors, huggingface_hub, fastapi, uvicorn, pydantic"
+  - "from tt_ffs.api import FastFoundationStereo; assert FastFoundationStereo.DEFAULT_REVISION == 'c71bfc0e017e140d41453d7da632cd5dd6208171'"
+  - "from tt_ffs.tt.profiles import PROFILES; assert set(PROFILES) == {'fast', 'accurate'}"
+  - "import torch; assert torch.__version__ == '2.11.0+cpu', torch.__version__"
+
+card:
+  attribution: >-
+    Derived from [nvidia/c-fast-foundationstereo](https://huggingface.co/nvidia/c-fast-foundationstereo) by NVIDIA
+    (B. Wen, S. Dewan, S. Birchfield), unmodified weights. Paper: [Fast-FoundationStereo: Real-Time Zero-Shot Stereo Matching,
+    arXiv:2512.11130](https://arxiv.org/abs/2512.11130).
+    See the original model card for training and evaluation details.
+  description: >-
+    C-Fast-FoundationStereo, the commercial-licence 14.6M-parameter checkpoint of Fast-FoundationStereo: an
+    EdgeNeXt-small feature extractor distilled from FoundationStereo, a group-wise correlation and concatenation cost
+    volume at quarter resolution (48 disparity levels), cost filtering by 3D convolutions with feature attention and
+    a one-layer transformer over the disparity axis, eight selective ConvGRU refinement iterations, and a learned
+    convex upsampling. A rectified RGB pair goes in (PNG or JPEG, both the same size); the network runs at 480 x 640
+    with a 192-pixel maximum disparity, so a larger pair is centre-cropped and a smaller one edge-padded, never
+    resampled. Out comes the disparity of the left view in pixels, and depth when the focal length and baseline are
+    given.
+  intended_use: >-
+    Research on stereo depth: dense disparity and depth from a rectified camera pair, for example robot perception or
+    surgical stereo endoscopy research. Not for driving, navigation or any safety-relevant decision.
+  quickstart: |
+    Send the synthetic stereo pair shipped in this repo to `/predict` on the port the server started on:
+
+    ```bash
+    for s in left right; do
+      curl -sLO https://huggingface.co/1c99/fast-foundationstereo-p150/resolve/main/code/tt_ffs/samples/synthetic_$s.png
+    done
+    printf '{"left": "%s", "right": "%s"}' "$(base64 < synthetic_left.png | tr -d '\n')" \
+      "$(base64 < synthetic_right.png | tr -d '\n')" > req.json
+    curl -s localhost:20000/predict -H 'Content-Type: application/json' -d @req.json
+    ```
+
+    `code/tt_ffs/server/client.py` in this repo (standard library only) builds the same request from any rectified
+    pair, adds `--fx` and `--baseline` for depth, and writes the 16-bit disparity PNG with `--out`.
+  usage: |
+    `POST /predict` takes a rectified stereo pair as JSON and returns the disparity of the left view. `GET /health`
+    and `GET /info` report the server and device state; `GET /v1/models` is a stub, not a chat API.
+
+    | request field | meaning |
+    | --- | --- |
+    | `left`, `right` | base64 of the image file bytes (PNG or JPEG, converted to RGB), both the same size, rectified so that matching points share a row |
+    | `fx`, `baseline` (optional, together) | focal length in pixels and the camera baseline; adds depth statistics in the baseline's unit |
+    | `return_disparity` (optional) | `false` drops the disparity image and keeps the statistics; default `true` |
+
+    Unknown fields return 422.
+
+    Response for the shipped synthetic pair (the disparity image shortened):
+
+    ```json
+    {"model": "fast-foundationstereo-p150", "backend": "tt", "profile": "accurate",
+     "image": {"height": 480, "width": 640}, "window": {"y0": 0, "x0": 0, "height": 480, "width": 640},
+     "disparity_stats": {"min": "...", "max": "...", "mean": "...", "median": "..."},
+     "disparity_png16": "<base64 16-bit PNG>", "disparity_scale": 64,
+     "timing_ms": {"decode": "...", "lock_wait": "...", "preprocess": "...", "model": "...", "total": "...", "request_total": "..."}}
+    ```
+
+    - `disparity_png16` is the disparity in pixels times `disparity_scale` (64), rounded, as a 16-bit grayscale PNG
+      over `window`, the part of the left image the network saw (the whole image up to 480 x 640, else its centred
+      480 x 640 crop). Depth is `fx * baseline / disparity`.
+    - `depth_stats` (with `fx` and `baseline`): the median, minimum and maximum depth over pixels with a positive
+      disparity, and the fraction of such pixels.
+    - `timing_ms` holds wall times in milliseconds of decoding the request, waiting for the device lock,
+      pre-processing, the model call, and the whole request.
+    - Errors: 400 for invalid base64, an image that does not decode, a pair of different sizes, a side over 4096 px,
+      or only one of `fx` and `baseline`; 413 for a request body over the size limit; 422 for a malformed request;
+      503 while the server starts or when 4 requests are already in progress; 500 with the detail when inference
+      fails or returns a non-finite value.
+    - A Python API with the same outputs (`tt_ffs.FastFoundationStereo`) is described in [`code/PYTHON.md`](code/PYTHON.md).
+  performance: |
+    Accuracy check v2 on the WAVEFIVE p150a, scored 2026-12-15: port verdict FAIL; `accurate` 27 PASS, 1 FAIL; `fast` 7 PASS, 21 FAIL. It measures agreement with the same model in fp32 on a CPU, not clinical accuracy. Every row with its numbers: https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md
+
+    ### Speed on a p150
+
+    Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Each number is read from the evidence at https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x, and https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/PERFORMANCE.md has every speed row and how it was measured.
+
+    - Traced forward on the device, 480 x 640 pair, 8 iterations (p50, N=20): 241.0 ms (`fast`), 242.2 ms (`accurate`)
+    - Same, before the two data-movement fixes of 2026-12-18 (p50, N=20): 266.8 ms (`fast`), 268.0 ms (`accurate`)
+    - Python `predict`: crop and normalise, upload, trace replay, read-back (p50, N=20): 258.2 ms (`fast`), 259.4 ms (`accurate`)
+    - Served `POST /predict` of the synthetic pair, request total (N=1): 310 ms (`fast`), 311 ms (`accurate`)
+  limitations: |
+    - Research use only. Not a medical device, not for diagnosis, and not for any clinical decision.
+    - Not for driving, navigation or any other safety-relevant use.
+    - Fixed input size: 480 x 640, 192-pixel maximum disparity, 8 iterations. Pixels outside the centred window are lost, and disparities above 192 px cannot be represented. Batch 1, one pair per request, one chip.
+    - Accuracy was measured as agreement with the same model in fp32 on a CPU, on 18 ETH3D two-view training scenes. It says nothing about other domains (endoscopy, driving, aerial), and it is not a benchmark of the model.
+    - Two deviations from the gate pre-registration are disclosed in `docs/GATES_DEVIATIONS.md`. Neither changes a verdict.
+    - Worker dispatch on an 11 x 10 grid only; ETH dispatch has not run with the pinned tt-metal.
+  licensing: |
+    - Weights: [nvidia/c-fast-foundationstereo](https://huggingface.co/nvidia/c-fast-foundationstereo) at commit `c71bfc0e017e140d41453d7da632cd5dd6208171`, NVIDIA Open Model Agreement (commercial and non-commercial use per its model card). Downloaded at serve time, not redistributed here.
+    - Upstream code: none vendored. The network is re-implemented from the checkpoint's module tree (`code/tt_ffs/model.py`); the accuracy references run NVIDIA TAO's Apache-2.0 implementation (`NVIDIA-TAO/tao-pytorch` at `e57dec31220b2a2c45eaeabd2d91e982fe71f3bb`), checked out separately. The NVlabs research code, under its own research-only licence, is not used by this package.
+    - Port and serving code (`code/`): Apache-2.0.
+    - tt-metal: v0.81.0-rc1 (`18b718f8cc9c9f15ecec754e28489d1dc915dd81`), Apache-2.0, unmodified.
+    - Samples: `code/tt_ffs/samples/`, a synthetic stereo pair rendered from seeded noise by `code/scripts/make_samples.py`, Apache-2.0; no third-party image ships.
+    - Media: renders of the synthetic sample, Apache-2.0; [`media/ATTRIBUTION.md`](media/ATTRIBUTION.md).
+  related: |
+    - [1c99/gr00t-h-p150](https://huggingface.co/1c99/gr00t-h-p150): GR00T-H-N1.7 surgical vision-language-action policy on the p150.
+    - [1c99/cosmos-h-dreams-p150](https://huggingface.co/1c99/cosmos-h-dreams-p150): Cosmos-H-Dreams surgical world model on the p150.
+    - [1c99/totalsegmentator-p150](https://huggingface.co/1c99/totalsegmentator-p150): TotalSegmentator CT and MR segmentation on the p150.
+    - [1c99/nnunet-resenc-p150](https://huggingface.co/1c99/nnunet-resenc-p150): nnU-Net ResEnc 3D CT and MR segmentation on the p150.
+    - [1c99/rad-dino-p150](https://huggingface.co/1c99/rad-dino-p150): RAD-DINO chest X-ray image encoder on the p150.
+    - [1c99/midnight-p150](https://huggingface.co/1c99/midnight-p150): Midnight histology tile embeddings on the p150.
+  license:
+    id: other
+    name: NVIDIA Open Model Agreement
+    link: https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/
+  pipeline_tag: "depth-estimation"
+  base_model:
+    - "nvidia/c-fast-foundationstereo"

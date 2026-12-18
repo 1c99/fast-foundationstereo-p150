@@ -1,0 +1,118 @@
+{
+ "date": "2026-12-18",
+ "what": "gated A/B of two speed levers on the traced forward (480 x 640, 8 iterations); every variant runs bench.py, cleanroom_v2.py device + controls + score and the frozen test_e2e_device.py in its own copy of the repo, one after another on the same card",
+ "levers": {
+  "A_trilinear_fold": "trilinear_x4: fold the batch axis into the matmul rows ([b, c, n] x [n, 4n] ran on 5 cores, 8.6 ms)",
+  "B_grid_untilize_first": "geo_lookup: untilize the sampling grids before the reshape to [N, 1, 1, k] (row-major view instead of a tiled copy, 32 per forward)"
+ },
+ "variants": {
+  "base (HEAD)": {
+   "bench": {
+    "accurate": {
+     "device_ms_p50": 267.97,
+     "device_ms_min": 267.8,
+     "device_ms_max": 268.14,
+     "end_to_end_ms_p50": 287.39,
+     "n": 20,
+     "trace_equals_eager": true,
+     "host_ops": []
+    },
+    "fast": {
+     "device_ms_p50": 266.8,
+     "device_ms_min": 266.69,
+     "device_ms_max": 266.9,
+     "end_to_end_ms_p50": 287.45,
+     "n": 20,
+     "trace_equals_eager": true,
+     "host_ops": []
+    }
+   },
+   "v2_port_verdict": "FAIL",
+   "v2_profile_verdicts": {
+    "accurate": "FAIL",
+    "fast": "FAIL"
+   },
+   "v2_rows_pass": 34,
+   "v2_rows": 68,
+   "controls_fail_as_required": true,
+   "frozen_e2e_pytest": "1 passed, 3 xfailed in 27.18s",
+   "vs_base": null
+  },
+  "A": {
+   "bench": {
+    "accurate": {
+     "device_ms_p50": 259.94,
+     "device_ms_min": 259.87,
+     "device_ms_max": 260.06,
+     "end_to_end_ms_p50": 278.79,
+     "n": 20,
+     "trace_equals_eager": true,
+     "host_ops": []
+    },
+    "fast": {
+     "device_ms_p50": 258.79,
+     "device_ms_min": 258.55,
+     "device_ms_max": 258.96,
+     "end_to_end_ms_p50": 277.67,
+     "n": 20,
+     "trace_equals_eager": true,
+     "host_ops": []
+    }
+   },
+   "v2_port_verdict": "FAIL",
+   "v2_profile_verdicts": {
+    "accurate": "FAIL",
+    "fast": "FAIL"
+   },
+   "v2_rows_pass": 34,
+   "v2_rows": 68,
+   "controls_fail_as_required": true,
+   "frozen_e2e_pytest": "1 passed, 3 xfailed in 25.37s",
+   "vs_base": {
+    "device_output_files": 47,
+    "not_bitwise_equal_to_base": [],
+    "v2_rows": 68,
+    "v2_verdict_changes": [],
+    "v2_max_abs_device_metric_change": 0.0
+   }
+  },
+  "A + B": {
+   "bench": {
+    "accurate": {
+     "device_ms_p50": 242.16,
+     "device_ms_min": 241.95,
+     "device_ms_max": 242.3,
+     "end_to_end_ms_p50": 259.9,
+     "n": 20,
+     "trace_equals_eager": true,
+     "host_ops": []
+    },
+    "fast": {
+     "device_ms_p50": 241.02,
+     "device_ms_min": 240.85,
+     "device_ms_max": 241.19,
+     "end_to_end_ms_p50": 262.47,
+     "n": 20,
+     "trace_equals_eager": true,
+     "host_ops": []
+    }
+   },
+   "v2_port_verdict": "FAIL",
+   "v2_profile_verdicts": {
+    "accurate": "FAIL",
+    "fast": "FAIL"
+   },
+   "v2_rows_pass": 34,
+   "v2_rows": 68,
+   "controls_fail_as_required": true,
+   "frozen_e2e_pytest": "1 passed, 3 xfailed in 19.04s",
+   "vs_base": {
+    "device_output_files": 47,
+    "not_bitwise_equal_to_base": [],
+    "v2_rows": 68,
+    "v2_verdict_changes": [],
+    "v2_max_abs_device_metric_change": 0.0
+   }
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+  "label": "wavefive-r7-9700x",
+  "cpu": "AMD Ryzen 7 9700X",
+  "threads": 16,
+  "os": "Ubuntu 24.04.5 LTS",
+  "kernel": "7.0.0-44-generic",
+  "kernel_cmdline_flags": [
+    "iommu=pt",
+    "pcie_aspm=off"
+  ],
+  "tt_kmd": "2.11.0",
+  "card": "p150a",
+  "dispatch": "worker (11 x 10 grid)",
+  "tt_metal_sha": "18b718f8cc9c9f15ecec754e28489d1dc915dd81",
+  "tt_metal_version": "v0.81.0-rc1",
+  "python": "3.12.12",
+  "torch": "2.11.0+cpu",
+  "date": "2026-12-15"
+}

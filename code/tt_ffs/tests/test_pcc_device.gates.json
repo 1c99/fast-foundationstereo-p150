@@ -1,0 +1,361 @@
+{
+ "version": 1,
+ "note": "Thresholds are the pre-registered v2 bounds (docs/GATES_PREREG.md), K = 1.5 times the distance of the WAVEFIVE CPU ref_bf16 from ref_fp32 plus the type floor, in the metric's own units; the same for both profiles (eval/v2/bounds.json, computed from the references alone). The bounds were committed after two development passes of the v2 runner on the device, which the committed run reproduces bit for bit (docs/GATES_DEVIATIONS.md). value_at_freeze is the device value of the default profile (accurate) in the committed v2 run (results.json); by_profile holds every profile. A row the default profile failed is not under gates: it is under known_failures with its pre-registered threshold and the measured values, and its v2 verdict stays FAIL. known_failures also lists the failing rows of the other profiles. Nothing is loosened.",
+ "default_profile": "accurate",
+ "gates": {
+  "gate.feat_x4_pcc": {
+   "threshold": 0.997954558941174,
+   "direction": "min",
+   "metric": "feat_x4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.998643039294116,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9984564720113853,
+   "by_profile": {
+    "accurate": 0.9984564720113853,
+    "fast": 0.9966736584669214
+   }
+  },
+  "gate.feat_x8_pcc": {
+   "threshold": 0.997443374103949,
+   "direction": "min",
+   "metric": "feat_x8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9983022494026327,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9981188595664559,
+   "by_profile": {
+    "accurate": 0.9981188595664559,
+    "fast": 0.9946981151307679
+   }
+  },
+  "gate.feat_x16_pcc": {
+   "threshold": 0.9978290715909632,
+   "direction": "min",
+   "metric": "feat_x16_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9985593810606421,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9984093651818273,
+   "by_profile": {
+    "accurate": 0.9984093651818273,
+    "fast": 0.9948842916800598
+   }
+  },
+  "gate.feat_x32_pcc": {
+   "threshold": 0.9982563206755853,
+   "direction": "min",
+   "metric": "feat_x32_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9988442137837236,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9987204542192569,
+   "by_profile": {
+    "accurate": 0.9987204542192569,
+    "fast": 0.9953739749154505
+   }
+  },
+  "gate.volume_pcc": {
+   "threshold": 0.998475187217987,
+   "direction": "min",
+   "metric": "volume_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9989901248119913,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9988572145834168,
+   "by_profile": {
+    "accurate": 0.9988572145834168,
+    "fast": 0.9975810987627788
+   }
+  },
+  "gate.logits_pcc": {
+   "threshold": 0.9985843771371306,
+   "direction": "min",
+   "metric": "logits_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9990629180914203,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9989860816151845,
+   "by_profile": {
+    "accurate": 0.9989860816151845,
+    "fast": 0.9973454688495547
+   }
+  },
+  "gate.init_disp_pcc": {
+   "threshold": 0.9998115729722914,
+   "direction": "min",
+   "metric": "init_disp_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9998810486481943,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9998398634238006,
+   "by_profile": {
+    "accurate": 0.9998398634238006,
+    "fast": 0.9991413553117379
+   }
+  },
+  "gate.disp_q_it1_pcc": {
+   "threshold": 0.9997599415581666,
+   "direction": "min",
+   "metric": "disp_q_it1_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9998466277054444,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9998026439842665,
+   "by_profile": {
+    "accurate": 0.9998026439842665,
+    "fast": 0.9992866624686059
+   }
+  },
+  "gate.disp_q_it4_pcc": {
+   "threshold": 0.9998088852770969,
+   "direction": "min",
+   "metric": "disp_q_it4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9998792568513979,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.999885221533262,
+   "by_profile": {
+    "accurate": 0.999885221533262,
+    "fast": 0.9995038613946139
+   }
+  },
+  "gate.disp_q_it8_pcc": {
+   "threshold": 0.9996531534568058,
+   "direction": "min",
+   "metric": "disp_q_it8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9997754356378705,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9998067256115888,
+   "by_profile": {
+    "accurate": 0.9998067256115888,
+    "fast": 0.9994958071625478
+   }
+  },
+  "heldout.feat_x4_pcc": {
+   "threshold": 0.997693739495809,
+   "direction": "min",
+   "metric": "feat_x4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9984691596638726,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9982515212875015,
+   "by_profile": {
+    "accurate": 0.9982515212875015,
+    "fast": 0.9965670523109667
+   }
+  },
+  "heldout.feat_x8_pcc": {
+   "threshold": 0.9970351599855645,
+   "direction": "min",
+   "metric": "feat_x8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.998030106657043,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9977650819552673,
+   "by_profile": {
+    "accurate": 0.9977650819552673,
+    "fast": 0.9946363829734906
+   }
+  },
+  "heldout.feat_x16_pcc": {
+   "threshold": 0.9977112136258887,
+   "direction": "min",
+   "metric": "feat_x16_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9984808090839258,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9982712321354472,
+   "by_profile": {
+    "accurate": 0.9982712321354472,
+    "fast": 0.9950517841184643
+   }
+  },
+  "heldout.feat_x32_pcc": {
+   "threshold": 0.9981419386985083,
+   "direction": "min",
+   "metric": "feat_x32_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9987679591323388,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9985517565520065,
+   "by_profile": {
+    "accurate": 0.9985517565520065,
+    "fast": 0.9951628254025506
+   }
+  },
+  "heldout.volume_pcc": {
+   "threshold": 0.9982247130406439,
+   "direction": "min",
+   "metric": "volume_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9988231420270959,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.998656818525664,
+   "by_profile": {
+    "accurate": 0.998656818525664,
+    "fast": 0.9973982346809153
+   }
+  },
+  "heldout.logits_pcc": {
+   "threshold": 0.9987662442925911,
+   "direction": "min",
+   "metric": "logits_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9991841628617274,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9991241400480396,
+   "by_profile": {
+    "accurate": 0.9991241400480396,
+    "fast": 0.9979353257556901
+   }
+  },
+  "heldout.init_disp_pcc": {
+   "threshold": 0.9999098549252367,
+   "direction": "min",
+   "metric": "init_disp_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9999465699501577,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9999667714326997,
+   "by_profile": {
+    "accurate": 0.9999667714326997,
+    "fast": 0.9999343671247556
+   }
+  },
+  "heldout.disp_q_it1_pcc": {
+   "threshold": 0.9998734893226185,
+   "direction": "min",
+   "metric": "disp_q_it1_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.999922326215079,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9999387794986097,
+   "by_profile": {
+    "accurate": 0.9999387794986097,
+    "fast": 0.9998872448540749
+   }
+  },
+  "heldout.disp_q_it4_pcc": {
+   "threshold": 0.9998823116209433,
+   "direction": "min",
+   "metric": "disp_q_it4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9999282077472955,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9999228768474078,
+   "by_profile": {
+    "accurate": 0.9999228768474078,
+    "fast": 0.9998400728864741
+   }
+  },
+  "heldout.disp_q_it8_pcc": {
+   "threshold": 0.9998533195783181,
+   "direction": "min",
+   "metric": "disp_q_it8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9999088797188788,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9998794821516218,
+   "by_profile": {
+    "accurate": 0.9998794821516218,
+    "fast": 0.9998171669027038
+   }
+  }
+ },
+ "known_failures": {
+  "fast": {
+   "gate.feat_x4_pcc": {
+    "value": 0.9966736584669214,
+    "threshold": 0.997954558941174,
+    "direction": "min"
+   },
+   "gate.feat_x8_pcc": {
+    "value": 0.9946981151307679,
+    "threshold": 0.997443374103949,
+    "direction": "min"
+   },
+   "gate.feat_x16_pcc": {
+    "value": 0.9948842916800598,
+    "threshold": 0.9978290715909632,
+    "direction": "min"
+   },
+   "gate.feat_x32_pcc": {
+    "value": 0.9953739749154505,
+    "threshold": 0.9982563206755853,
+    "direction": "min"
+   },
+   "gate.volume_pcc": {
+    "value": 0.9975810987627788,
+    "threshold": 0.998475187217987,
+    "direction": "min"
+   },
+   "gate.logits_pcc": {
+    "value": 0.9973454688495547,
+    "threshold": 0.9985843771371306,
+    "direction": "min"
+   },
+   "gate.init_disp_pcc": {
+    "value": 0.9991413553117379,
+    "threshold": 0.9998115729722914,
+    "direction": "min"
+   },
+   "gate.disp_q_it1_pcc": {
+    "value": 0.9992866624686059,
+    "threshold": 0.9997599415581666,
+    "direction": "min"
+   },
+   "gate.disp_q_it4_pcc": {
+    "value": 0.9995038613946139,
+    "threshold": 0.9998088852770969,
+    "direction": "min"
+   },
+   "gate.disp_q_it8_pcc": {
+    "value": 0.9994958071625478,
+    "threshold": 0.9996531534568058,
+    "direction": "min"
+   },
+   "heldout.feat_x4_pcc": {
+    "value": 0.9965670523109667,
+    "threshold": 0.997693739495809,
+    "direction": "min"
+   },
+   "heldout.feat_x8_pcc": {
+    "value": 0.9946363829734906,
+    "threshold": 0.9970351599855645,
+    "direction": "min"
+   },
+   "heldout.feat_x16_pcc": {
+    "value": 0.9950517841184643,
+    "threshold": 0.9977112136258887,
+    "direction": "min"
+   },
+   "heldout.feat_x32_pcc": {
+    "value": 0.9951628254025506,
+    "threshold": 0.9981419386985083,
+    "direction": "min"
+   },
+   "heldout.volume_pcc": {
+    "value": 0.9973982346809153,
+    "threshold": 0.9982247130406439,
+    "direction": "min"
+   },
+   "heldout.logits_pcc": {
+    "value": 0.9979353257556901,
+    "threshold": 0.9987662442925911,
+    "direction": "min"
+   },
+   "heldout.disp_q_it4_pcc": {
+    "value": 0.9998400728864741,
+    "threshold": 0.9998823116209433,
+    "direction": "min"
+   },
+   "heldout.disp_q_it8_pcc": {
+    "value": 0.9998171669027038,
+    "threshold": 0.9998533195783181,
+    "direction": "min"
+   }
+  }
+ }
+}

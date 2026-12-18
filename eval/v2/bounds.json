@@ -1,0 +1,258 @@
+{
+ "frozen_at": "2026-12-15T19:33:49+09:00",
+ "note": "Computed mechanically from the v2 references (eval/v2/reference_manifest.v2.json) with K and the type floors of the vendored gates_v2; frozen and committed at frozen_at. This was after, not before, two development device passes of the same v2 runner (accurate 18:30, fast 18:59, the same day), which were scored in development against bounds from partial references. The committed v2 run (19:34) reproduces all 44 device tensors of those passes bit for bit. See docs/GATES_DEVIATIONS.md (D2).",
+ "rows": {
+  "gate.feat_x4_pcc": {
+   "threshold": 0.997954558941174,
+   "direction": "min",
+   "metric": "feat_x4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.998643039294116,
+   "e_ref": 0.0013569607058839805,
+   "bound": 0.002045441058825971
+  },
+  "gate.feat_x8_pcc": {
+   "threshold": 0.997443374103949,
+   "direction": "min",
+   "metric": "feat_x8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9983022494026327,
+   "e_ref": 0.0016977505973673201,
+   "bound": 0.0025566258960509802
+  },
+  "gate.feat_x16_pcc": {
+   "threshold": 0.9978290715909632,
+   "direction": "min",
+   "metric": "feat_x16_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9985593810606421,
+   "e_ref": 0.0014406189393578739,
+   "bound": 0.002170928409036811
+  },
+  "gate.feat_x32_pcc": {
+   "threshold": 0.9982563206755853,
+   "direction": "min",
+   "metric": "feat_x32_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9988442137837236,
+   "e_ref": 0.0011557862162764332,
+   "bound": 0.0017436793244146498
+  },
+  "gate.volume_pcc": {
+   "threshold": 0.998475187217987,
+   "direction": "min",
+   "metric": "volume_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9989901248119913,
+   "e_ref": 0.0010098751880086576,
+   "bound": 0.0015248127820129864
+  },
+  "gate.logits_pcc": {
+   "threshold": 0.9985843771371306,
+   "direction": "min",
+   "metric": "logits_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9990629180914203,
+   "e_ref": 0.0009370819085796622,
+   "bound": 0.0014156228628694934
+  },
+  "gate.init_disp_pcc": {
+   "threshold": 0.9998115729722914,
+   "direction": "min",
+   "metric": "init_disp_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9998810486481943,
+   "e_ref": 0.00011895135180572947,
+   "bound": 0.0001884270277085942
+  },
+  "gate.disp_q_it1_pcc": {
+   "threshold": 0.9997599415581666,
+   "direction": "min",
+   "metric": "disp_q_it1_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9998466277054444,
+   "e_ref": 0.0001533722945555871,
+   "bound": 0.00024005844183338064
+  },
+  "gate.disp_q_it4_pcc": {
+   "threshold": 0.9998088852770969,
+   "direction": "min",
+   "metric": "disp_q_it4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9998792568513979,
+   "e_ref": 0.00012074314860210933,
+   "bound": 0.000191114722903164
+  },
+  "gate.disp_q_it8_pcc": {
+   "threshold": 0.9996531534568058,
+   "direction": "min",
+   "metric": "disp_q_it8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9997754356378705,
+   "e_ref": 0.00022456436212947573,
+   "bound": 0.0003468465431942136
+  },
+  "gate.disp_pcc": {
+   "threshold": 0.9996626978631478,
+   "direction": "min",
+   "metric": "disp_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9997817985754318,
+   "e_ref": 0.00021820142456818736,
+   "bound": 0.00033730213685228107
+  },
+  "gate.disp_nrmse": {
+   "threshold": 0.033635932378816465,
+   "direction": "max",
+   "metric": "disp_nrmse",
+   "type": "relative_error",
+   "ref_bf16": 0.021090621585877642,
+   "e_ref": 0.021090621585877642,
+   "bound": 0.033635932378816465
+  },
+  "gate.disp_1px_agreement": {
+   "threshold": 0.9768906056764779,
+   "direction": "min",
+   "metric": "disp_1px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9852604037843186,
+   "e_ref": 0.014739596215681439,
+   "bound": 0.02310939432352216
+  },
+  "gate.disp_3px_agreement": {
+   "threshold": 0.9983020343804105,
+   "direction": "min",
+   "metric": "disp_3px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9995346895869404,
+   "e_ref": 0.0004653104130596386,
+   "bound": 0.001697965619589458
+  },
+  "heldout.feat_x4_pcc": {
+   "threshold": 0.997693739495809,
+   "direction": "min",
+   "metric": "feat_x4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9984691596638726,
+   "e_ref": 0.0015308403361273815,
+   "bound": 0.0023062605041910722
+  },
+  "heldout.feat_x8_pcc": {
+   "threshold": 0.9970351599855645,
+   "direction": "min",
+   "metric": "feat_x8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.998030106657043,
+   "e_ref": 0.001969893342957052,
+   "bound": 0.002964840014435578
+  },
+  "heldout.feat_x16_pcc": {
+   "threshold": 0.9977112136258887,
+   "direction": "min",
+   "metric": "feat_x16_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9984808090839258,
+   "e_ref": 0.00151919091607422,
+   "bound": 0.00228878637411133
+  },
+  "heldout.feat_x32_pcc": {
+   "threshold": 0.9981419386985083,
+   "direction": "min",
+   "metric": "feat_x32_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9987679591323388,
+   "e_ref": 0.001232040867661155,
+   "bound": 0.0018580613014917324
+  },
+  "heldout.volume_pcc": {
+   "threshold": 0.9982247130406439,
+   "direction": "min",
+   "metric": "volume_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9988231420270959,
+   "e_ref": 0.0011768579729041218,
+   "bound": 0.0017752869593561827
+  },
+  "heldout.logits_pcc": {
+   "threshold": 0.9987662442925911,
+   "direction": "min",
+   "metric": "logits_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9991841628617274,
+   "e_ref": 0.0008158371382726015,
+   "bound": 0.0012337557074089023
+  },
+  "heldout.init_disp_pcc": {
+   "threshold": 0.9999098549252367,
+   "direction": "min",
+   "metric": "init_disp_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9999465699501577,
+   "e_ref": 5.3430049842262406e-05,
+   "bound": 9.014507476339361e-05
+  },
+  "heldout.disp_q_it1_pcc": {
+   "threshold": 0.9998734893226185,
+   "direction": "min",
+   "metric": "disp_q_it1_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.999922326215079,
+   "e_ref": 7.767378492096189e-05,
+   "bound": 0.00012651067738144283
+  },
+  "heldout.disp_q_it4_pcc": {
+   "threshold": 0.9998823116209433,
+   "direction": "min",
+   "metric": "disp_q_it4_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9999282077472955,
+   "e_ref": 7.179225270448342e-05,
+   "bound": 0.00011768837905672512
+  },
+  "heldout.disp_q_it8_pcc": {
+   "threshold": 0.9998533195783181,
+   "direction": "min",
+   "metric": "disp_q_it8_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9999088797188788,
+   "e_ref": 9.112028112123749e-05,
+   "bound": 0.00014668042168185623
+  },
+  "heldout.disp_pcc": {
+   "threshold": 0.9998927313471845,
+   "direction": "min",
+   "metric": "disp_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9999351542314563,
+   "e_ref": 6.484576854370872e-05,
+   "bound": 0.00010726865281556307
+  },
+  "heldout.disp_nrmse": {
+   "threshold": 0.0191487717727315,
+   "direction": "max",
+   "metric": "disp_nrmse",
+   "type": "relative_error",
+   "ref_bf16": 0.011432514515154332,
+   "e_ref": 0.011432514515154332,
+   "bound": 0.0191487717727315
+  },
+  "heldout.disp_1px_agreement": {
+   "threshold": 0.9963516367959034,
+   "direction": "min",
+   "metric": "disp_1px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9982344245306023,
+   "e_ref": 0.0017655754693977066,
+   "bound": 0.00364836320409656
+  },
+  "heldout.disp_3px_agreement": {
+   "threshold": 0.9988622668251647,
+   "direction": "min",
+   "metric": "disp_3px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9999081778834431,
+   "e_ref": 9.182211655689443e-05,
+   "bound": 0.0011377331748353417
+  }
+ }
+}

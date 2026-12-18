@@ -1,0 +1,23 @@
+{
+ "info": {
+  "backend": "cpu_fp32",
+  "profile": "accurate",
+  "hardware": "cpu",
+  "boot_ms": 1309.7
+ },
+ "predict": {
+  "grid_max_abs_px": 0.003215789794921875,
+  "median_abs_px": 9.5367431640625e-07,
+  "timing_ms": {
+   "decode": 14.466,
+   "lock_wait": 0.002,
+   "preprocess": 2.159,
+   "model": 2099.079,
+   "total": 2101.239,
+   "request_total": 2130.274
+  }
+ },
+ "mismatched_pair_status": 400,
+ "result": "PASS",
+ "failures": []
+}

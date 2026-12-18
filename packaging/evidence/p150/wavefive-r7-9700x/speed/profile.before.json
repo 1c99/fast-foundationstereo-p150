@@ -1,0 +1,334 @@
+{
+ "scope": "TT_SIGNPOST: forward1",
+ "n_ops": 2620,
+ "missing_device_records": 0,
+ "kernel_ms": 265.58,
+ "by_op_code": [
+  {
+   "op": "GridSampleOperation",
+   "count": 32,
+   "kernel_ms": 41.602,
+   "share": 0.1566
+  },
+  {
+   "op": "Conv3dDeviceOperation",
+   "count": 49,
+   "kernel_ms": 34.124,
+   "share": 0.1285
+  },
+  {
+   "op": "ReshapeViewDeviceOperation",
+   "count": 120,
+   "kernel_ms": 32.489,
+   "share": 0.1223
+  },
+  {
+   "op": "MatmulDeviceOperation",
+   "count": 218,
+   "kernel_ms": 23.285,
+   "share": 0.0877
+  },
+  {
+   "op": "ConcatDeviceOperation",
+   "count": 115,
+   "kernel_ms": 22.654,
+   "share": 0.0853
+  },
+  {
+   "op": "BinaryNgDeviceOperation",
+   "count": 360,
+   "kernel_ms": 20.699,
+   "share": 0.0779
+  },
+  {
+   "op": "TilizeDeviceOperation",
+   "count": 155,
+   "kernel_ms": 19.795,
+   "share": 0.0745
+  },
+  {
+   "op": "SliceDeviceOperation",
+   "count": 162,
+   "kernel_ms": 12.317,
+   "share": 0.0464
+  },
+  {
+   "op": "UntilizeWithUnpaddingDeviceOperation",
+   "count": 44,
+   "kernel_ms": 11.691,
+   "share": 0.044
+  },
+  {
+   "op": "Conv2dDeviceOperation",
+   "count": 160,
+   "kernel_ms": 9.024,
+   "share": 0.034
+  },
+  {
+   "op": "UntilizeCodegenDeviceOperation",
+   "count": 30,
+   "kernel_ms": 7.865,
+   "share": 0.0296
+  },
+  {
+   "op": "UnaryDeviceOperation",
+   "count": 253,
+   "kernel_ms": 7.224,
+   "share": 0.0272
+  },
+  {
+   "op": "PermuteDeviceOperation",
+   "count": 21,
+   "kernel_ms": 5.235,
+   "share": 0.0197
+  },
+  {
+   "op": "TilizeWithValPaddingDeviceOperation",
+   "count": 61,
+   "kernel_ms": 4.041,
+   "share": 0.0152
+  },
+  {
+   "op": "TransposeDeviceOperation",
+   "count": 10,
+   "kernel_ms": 2.011,
+   "share": 0.0076
+  },
+  {
+   "op": "InterleavedToShardedDeviceOperation",
+   "count": 156,
+   "kernel_ms": 1.592,
+   "share": 0.006
+  },
+  {
+   "op": "TypecastDeviceOperation",
+   "count": 61,
+   "kernel_ms": 1.583,
+   "share": 0.006
+  },
+  {
+   "op": "ShardedToInterleavedDeviceOperation",
+   "count": 156,
+   "kernel_ms": 1.467,
+   "share": 0.0055
+  },
+  {
+   "op": "HaloDeviceOperation",
+   "count": 160,
+   "kernel_ms": 1.296,
+   "share": 0.0049
+  },
+  {
+   "op": "Fold",
+   "count": 4,
+   "kernel_ms": 1.181,
+   "share": 0.0044
+  },
+  {
+   "op": "ReduceDeviceOperation",
+   "count": 57,
+   "kernel_ms": 1.169,
+   "share": 0.0044
+  },
+  {
+   "op": "FillPadDeviceOperation",
+   "count": 29,
+   "kernel_ms": 1.045,
+   "share": 0.0039
+  },
+  {
+   "op": "PadDeviceOperation",
+   "count": 6,
+   "kernel_ms": 0.778,
+   "share": 0.0029
+  },
+  {
+   "op": "LayerNormDeviceOperation",
+   "count": 27,
+   "kernel_ms": 0.56,
+   "share": 0.0021
+  },
+  {
+   "op": "MoveDeviceOperation",
+   "count": 160,
+   "kernel_ms": 0.378,
+   "share": 0.0014
+  },
+  {
+   "op": "SoftmaxDeviceOperation",
+   "count": 5,
+   "kernel_ms": 0.244,
+   "share": 0.0009
+  },
+  {
+   "op": "SliceWriteDeviceOperation",
+   "count": 4,
+   "kernel_ms": 0.111,
+   "share": 0.0004
+  },
+  {
+   "op": "UntilizeDeviceOperation",
+   "count": 1,
+   "kernel_ms": 0.085,
+   "share": 0.0003
+  },
+  {
+   "op": "PaddedSliceDeviceOperation",
+   "count": 4,
+   "kernel_ms": 0.036,
+   "share": 0.0001
+  }
+ ],
+ "slowest_ops": [
+  {
+   "index": 1270,
+   "op": "MatmulDeviceOperation",
+   "kernel_us": 8566.4,
+   "cores": "5"
+  },
+  {
+   "index": 1356,
+   "op": "ReshapeViewDeviceOperation",
+   "kernel_us": 4028.4,
+   "cores": "110"
+  },
+  {
+   "index": 1280,
+   "op": "Conv3dDeviceOperation",
+   "kernel_us": 3850.0,
+   "cores": "110"
+  },
+  {
+   "index": 1275,
+   "op": "Conv3dDeviceOperation",
+   "kernel_us": 3817.4,
+   "cores": "110"
+  },
+  {
+   "index": 1285,
+   "op": "Conv3dDeviceOperation",
+   "kernel_us": 3815.1,
+   "cores": "110"
+  },
+  {
+   "index": 1291,
+   "op": "Conv3dDeviceOperation",
+   "kernel_us": 3803.4,
+   "cores": "110"
+  },
+  {
+   "index": 974,
+   "op": "Conv3dDeviceOperation",
+   "kernel_us": 3795.3,
+   "cores": "110"
+  },
+  {
+   "index": 969,
+   "op": "Conv3dDeviceOperation",
+   "kernel_us": 3793.5,
+   "cores": "110"
+  },
+  {
+   "index": 1370,
+   "op": "GridSampleOperation",
+   "kernel_us": 2351.7,
+   "cores": "110"
+  },
+  {
+   "index": 1668,
+   "op": "GridSampleOperation",
+   "kernel_us": 2327.1,
+   "cores": "110"
+  },
+  {
+   "index": 2115,
+   "op": "GridSampleOperation",
+   "kernel_us": 2325.4,
+   "cores": "110"
+  },
+  {
+   "index": 2413,
+   "op": "GridSampleOperation",
+   "kernel_us": 2325.3,
+   "cores": "110"
+  },
+  {
+   "index": 2264,
+   "op": "GridSampleOperation",
+   "kernel_us": 2325.2,
+   "cores": "110"
+  },
+  {
+   "index": 1817,
+   "op": "GridSampleOperation",
+   "kernel_us": 2324.8,
+   "cores": "110"
+  },
+  {
+   "index": 1966,
+   "op": "GridSampleOperation",
+   "kernel_us": 2324.3,
+   "cores": "110"
+  },
+  {
+   "index": 1519,
+   "op": "GridSampleOperation",
+   "kernel_us": 2324.2,
+   "cores": "110"
+  },
+  {
+   "index": 1340,
+   "op": "UntilizeWithUnpaddingDeviceOperation",
+   "kernel_us": 2289.5,
+   "cores": "110"
+  },
+  {
+   "index": 2426,
+   "op": "GridSampleOperation",
+   "kernel_us": 2229.7,
+   "cores": "110"
+  },
+  {
+   "index": 2128,
+   "op": "GridSampleOperation",
+   "kernel_us": 2228.6,
+   "cores": "110"
+  },
+  {
+   "index": 1979,
+   "op": "GridSampleOperation",
+   "kernel_us": 2228.2,
+   "cores": "110"
+  },
+  {
+   "index": 2277,
+   "op": "GridSampleOperation",
+   "kernel_us": 2228.0,
+   "cores": "110"
+  },
+  {
+   "index": 1681,
+   "op": "GridSampleOperation",
+   "kernel_us": 2227.8,
+   "cores": "110"
+  },
+  {
+   "index": 1830,
+   "op": "GridSampleOperation",
+   "kernel_us": 2227.7,
+   "cores": "110"
+  },
+  {
+   "index": 1532,
+   "op": "GridSampleOperation",
+   "kernel_us": 2226.9,
+   "cores": "110"
+  },
+  {
+   "index": 1383,
+   "op": "GridSampleOperation",
+   "kernel_us": 2226.5,
+   "cores": "110"
+  }
+ ]
+}

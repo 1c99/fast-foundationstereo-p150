@@ -1,0 +1,119 @@
+{
+ "commit": "2a082622147a395ea8e72b894e2de6347ee6a7e2",
+ "input": "480x640",
+ "iters": 8,
+ "profiles": {
+  "accurate": {
+   "trace_equals_eager": true,
+   "trace_check": {
+    "delivery_area_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "delivery_area_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "electro_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "electro_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "facade_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "playground_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "playground_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "terrace_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "terrains_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    }
+   },
+   "device_ms": {
+    "n": 20,
+    "median": 242.15803152765147,
+    "min": 241.99251795653254,
+    "max": 242.31105402577668,
+    "mean": 242.1552131039789
+   },
+   "end_to_end_ms": {
+    "n": 20,
+    "median": 259.3643394939136,
+    "min": 259.1558530111797,
+    "max": 259.74503700854257,
+    "mean": 259.38318900880404
+   },
+   "host_ops": []
+  },
+  "fast": {
+   "trace_equals_eager": true,
+   "trace_check": {
+    "delivery_area_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "delivery_area_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "electro_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "electro_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "facade_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "playground_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "playground_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "terrace_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "terrains_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    }
+   },
+   "device_ms": {
+    "n": 20,
+    "median": 240.96758200903423,
+    "min": 240.82475702743977,
+    "max": 241.1299489904195,
+    "mean": 240.98385005490854
+   },
+   "end_to_end_ms": {
+    "n": 20,
+    "median": 258.1697865098249,
+    "min": 257.71975301904604,
+    "max": 258.91379901440814,
+    "mean": 258.26613334647845
+   },
+   "host_ops": []
+  }
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "version": 1,
+ "note": "Thresholds are the pre-registered v2 bounds (docs/GATES_PREREG.md), K = 1.5 times the distance of the WAVEFIVE CPU ref_bf16 from ref_fp32 plus the type floor, in the metric's own units; the same for both profiles (eval/v2/bounds.json, computed from the references alone). The bounds were committed after two development passes of the v2 runner on the device, which the committed run reproduces bit for bit (docs/GATES_DEVIATIONS.md). value_at_freeze is the device value of the default profile (accurate) in the committed v2 run (results.json); by_profile holds every profile. A row the default profile failed is not under gates: it is under known_failures with its pre-registered threshold and the measured values, and its v2 verdict stays FAIL. known_failures also lists the failing rows of the other profiles. Nothing is loosened.",
+ "default_profile": "accurate",
+ "gates": {
+  "gate.disp_pcc": {
+   "threshold": 0.9996626978631478,
+   "direction": "min",
+   "metric": "disp_pcc",
+   "type": "similarity",
+   "ref_bf16": 0.9997817985754318,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9998036174472473,
+   "by_profile": {
+    "accurate": 0.9998036174472473,
+    "fast": 0.9995168892055394
+   }
+  },
+  "gate.disp_nrmse": {
+   "threshold": 0.033635932378816465,
+   "direction": "max",
+   "metric": "disp_nrmse",
+   "type": "relative_error",
+   "ref_bf16": 0.021090621585877642,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.019994406279711455,
+   "by_profile": {
+    "accurate": 0.019994406279711455,
+    "fast": 0.03135273367854887
+   }
+  },
+  "gate.disp_1px_agreement": {
+   "threshold": 0.9768906056764779,
+   "direction": "min",
+   "metric": "disp_1px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9852604037843186,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9868004884986397,
+   "by_profile": {
+    "accurate": 0.9868004884986397,
+    "fast": 0.9791920448924066
+   }
+  },
+  "gate.disp_3px_agreement": {
+   "threshold": 0.9983020343804105,
+   "direction": "min",
+   "metric": "disp_3px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9995346895869404,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9999416429631461,
+   "by_profile": {
+    "accurate": 0.9999416429631461,
+    "fast": 0.9998604841701707
+   }
+  },
+  "heldout.disp_nrmse": {
+   "threshold": 0.0191487717727315,
+   "direction": "max",
+   "metric": "disp_nrmse",
+   "type": "relative_error",
+   "ref_bf16": 0.011432514515154332,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.015762721928206543,
+   "by_profile": {
+    "accurate": 0.015762721928206543,
+    "fast": 0.01930648515488269
+   }
+  },
+  "heldout.disp_1px_agreement": {
+   "threshold": 0.9963516367959034,
+   "direction": "min",
+   "metric": "disp_1px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9982344245306023,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9985761856864179,
+   "by_profile": {
+    "accurate": 0.9985761856864179,
+    "fast": 0.997504419653743
+   }
+  },
+  "heldout.disp_3px_agreement": {
+   "threshold": 0.9988622668251647,
+   "direction": "min",
+   "metric": "disp_3px_agreement",
+   "type": "agreement",
+   "ref_bf16": 0.9999081778834431,
+   "frozen_at": "2026-12-15T19:33:49+09:00",
+   "value_at_freeze": 0.9996643349183126,
+   "by_profile": {
+    "accurate": 0.9996643349183126,
+    "fast": 0.9993732473786882
+   }
+  }
+ },
+ "known_failures": {
+  "fast": {
+   "gate.disp_pcc": {
+    "value": 0.9995168892055394,
+    "threshold": 0.9996626978631478,
+    "direction": "min"
+   },
+   "heldout.disp_pcc": {
+    "value": 0.9998143271674563,
+    "threshold": 0.9998927313471845,
+    "direction": "min"
+   },
+   "heldout.disp_nrmse": {
+    "value": 0.01930648515488269,
+    "threshold": 0.0191487717727315,
+    "direction": "max"
+   }
+  },
+  "accurate": {
+   "heldout.disp_pcc": {
+    "value": 0.9998759424032786,
+    "threshold": 0.9998927313471845,
+    "direction": "min"
+   }
+  }
+ }
+}

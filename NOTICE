@@ -28,3 +28,5 @@ Data
   The accuracy check ran on ETH3D two-view training scenes (www.eth3d.net). No ETH3D image, ground truth, or number
   derived from the ETH3D ground truth is included in this repository; code/scripts/fetch_samples.sh downloads the
   scenes from eth3d.net for users who accept the ETH3D terms. The repository holds no patient data.
+  Evaluated on scenes from the ETH3D stereo benchmark (https://www.eth3d.net/), CC BY-NC-SA; no ETH3D images are
+  redistributed.

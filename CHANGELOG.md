@@ -6,6 +6,18 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-18
+
+### Added
+
+- Credit for the evaluation data, in the README, NOTICE, LICENSES.md and the model card: "Evaluated on scenes from the
+  ETH3D stereo benchmark (https://www.eth3d.net/), CC BY-NC-SA; no ETH3D images are redistributed."
+
+### Fixed
+
+- README and model card limitations: `docs/GATES_DEVIATIONS.md`, which the Hugging Face package does not ship, is now
+  a GitHub URL.
+
 ## [0.1.1] - 2026-12-18
 
 ### Fixed

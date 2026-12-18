@@ -167,7 +167,7 @@ card:
     - Not for driving, navigation or any other safety-relevant use.
     - Fixed input size: 480 x 640, 192-pixel maximum disparity, 8 iterations. Pixels outside the centred window are lost, and disparities above 192 px cannot be represented. Batch 1, one pair per request, one chip.
     - Accuracy was measured as agreement with the same model in fp32 on a CPU, on 18 ETH3D two-view training scenes. It says nothing about other domains (endoscopy, driving, aerial), and it is not a benchmark of the model.
-    - Two deviations from the gate pre-registration are disclosed in `docs/GATES_DEVIATIONS.md`. Neither changes a verdict.
+    - Two deviations from the gate pre-registration are disclosed in [docs/GATES_DEVIATIONS.md](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/GATES_DEVIATIONS.md). Neither changes a verdict.
     - Worker dispatch on an 11 x 10 grid only; ETH dispatch has not run with the pinned tt-metal.
   licensing: |
     - Weights: [nvidia/c-fast-foundationstereo](https://huggingface.co/nvidia/c-fast-foundationstereo) at commit `c71bfc0e017e140d41453d7da632cd5dd6208171`, NVIDIA Open Model Agreement (commercial and non-commercial use per its model card). Downloaded at serve time, not redistributed here.
@@ -176,6 +176,7 @@ card:
     - tt-metal: v0.81.0-rc1 (`18b718f8cc9c9f15ecec754e28489d1dc915dd81`), Apache-2.0, unmodified.
     - Samples: `code/tt_ffs/samples/`, a synthetic stereo pair rendered from seeded noise by `code/scripts/make_samples.py`, Apache-2.0; no third-party image ships.
     - Media: renders of the synthetic sample, Apache-2.0; [`media/ATTRIBUTION.md`](media/ATTRIBUTION.md).
+    - Evaluation data: Evaluated on scenes from the ETH3D stereo benchmark (https://www.eth3d.net/), CC BY-NC-SA; no ETH3D images are redistributed.
   related: |
     - [1c99/gr00t-h-p150](https://huggingface.co/1c99/gr00t-h-p150): GR00T-H-N1.7 surgical vision-language-action policy on the p150.
     - [1c99/cosmos-h-dreams-p150](https://huggingface.co/1c99/cosmos-h-dreams-p150): Cosmos-H-Dreams surgical world model on the p150.

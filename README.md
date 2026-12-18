@@ -112,7 +112,7 @@ Every row with its numbers: [docs/ACCURACY.md](docs/ACCURACY.md). Evidence: [`cl
 - Not for driving, navigation or any other safety-relevant use.
 - Fixed input size: 480 x 640, 192-pixel maximum disparity, 8 iterations. Pixels outside the centred window are lost, and disparities above 192 px cannot be represented. Batch 1, one pair per request, one chip.
 - Accuracy was measured as agreement with the same model in fp32 on a CPU, on 18 ETH3D two-view training scenes. It says nothing about other domains (endoscopy, driving, aerial), and it is not a benchmark of the model.
-- Two deviations from the gate pre-registration are disclosed in `docs/GATES_DEVIATIONS.md`. Neither changes a verdict.
+- Two deviations from the gate pre-registration are disclosed in [docs/GATES_DEVIATIONS.md](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/GATES_DEVIATIONS.md). Neither changes a verdict.
 - Worker dispatch on an 11 x 10 grid only; ETH dispatch has not run with the pinned tt-metal.
 
 ## Citation
@@ -144,3 +144,4 @@ Cite the upstream release: NVIDIA, [C-Fast-FoundationStereo](https://huggingface
   in [NOTICE](NOTICE).
 - **Data.** The sample pair is synthetic, Apache-2.0 (`code/tt_ffs/samples/README.md`). The accuracy check ran on
   ETH3D scenes, whose images, ground truth and ground-truth errors are not in this repository. See [NOTICE](NOTICE).
+- **Credit.** Evaluated on scenes from the ETH3D stereo benchmark (https://www.eth3d.net/), CC BY-NC-SA; no ETH3D images are redistributed.

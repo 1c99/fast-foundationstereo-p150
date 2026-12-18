@@ -18,7 +18,9 @@ from torch import nn
 
 from .config import WEIGHTS_FILE, WEIGHTS_REPO, WEIGHTS_REVISION, WEIGHTS_SHA256
 
-FOREIGN_ROOTS = ("core", "Utils", "foundation_stereo_ori", "depth_anything", "dinov2", "dpt", "omegaconf")
+# timm: the checkpoint pickles three timm classes (EdgeNeXt and two layers). The served image has no timm, and the
+# stubbed load gives the same 722 tensors bit for bit as a load through timm.
+FOREIGN_ROOTS = ("core", "Utils", "foundation_stereo_ori", "depth_anything", "dinov2", "dpt", "omegaconf", "timm")
 _STUBS: dict[tuple[str, str], type] = {}
 
 

@@ -1,10 +1,10 @@
 {
  "schema": "tt-medical-build-info/1",
  "bundle": "fast-foundationstereo-p150",
- "recorded_at": "2026-12-18T11:25:38Z",
+ "recorded_at": "2026-12-18T11:38:23Z",
  "image": null,
  "image_status": "not built: tt-model package --container needs amd64 Docker; not run",
- "code_sha256": "280b49533509c5f7fea534e424220e30e2f04582a837a280512a04eb73812071",
+ "code_sha256": "4807b4043d4240f4002d135402db03d8f19f0882c34e33a4a5a99fab750dec16",
  "tt_metal": {
   "sha": "18b718f8cc9c9f15ecec754e28489d1dc915dd81",
   "describe": "v0.81.0-rc1",

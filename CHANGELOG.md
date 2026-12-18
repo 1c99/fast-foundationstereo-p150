@@ -6,6 +6,15 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+### Fixed
+
+- The served container could not load the checkpoint: it pickles three timm classes, and the image has no timm
+  (`ModuleNotFoundError: No module named 'timm'` at boot). timm joins the modules whose classes the loader stubs
+  (`code/tt_ffs/weights.py`); the loaded tensors are identical to a load through timm, so no result changes. A host
+  test loads each foreign class of the checkpoint with its package absent.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

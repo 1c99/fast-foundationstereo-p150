@@ -1,0 +1,79 @@
+{
+ "date": "2026-12-19",
+ "tt_metal": "18b718f8cc9c9f15ecec754e28489d1dc915dd81",
+ "method": "bench.py --profile accurate --profile fast in two checkouts, A = main, B = kernel/fused-geo-lookup, alternating A, B five times; each run captures the forward as one trace, checks trace == eager on the 9 gate scenes, then times 20 replays after 3 warm-ups (device only, inputs on the device). Reported: the median of the 5 run medians, and the range of the run medians.",
+ "commits": {
+  "A": [
+   "1f77d5b19ba4242a18656f81af18cbb68c11c398"
+  ],
+  "B": [
+   "2f73db643cb9dc781b13e6e736dcd71023d14758"
+  ]
+ },
+ "profiles": {
+  "accurate": {
+   "A": {
+    "device_ms_run_medians": [
+     242.16941950726323,
+     242.1079715131782,
+     242.1141435042955,
+     242.09076652186923,
+     242.14310696697794
+    ],
+    "device_ms": 242.1141435042955,
+    "device_ms_min_run": 242.09076652186923,
+    "device_ms_max_run": 242.16941950726323,
+    "end_to_end_ms": 258.89928700053133,
+    "trace_equals_eager": true
+   },
+   "B": {
+    "device_ms_run_medians": [
+     183.00952148274519,
+     182.98240849981084,
+     182.97255149809644,
+     183.03333249059506,
+     183.00831646774895
+    ],
+    "device_ms": 183.00831646774895,
+    "device_ms_min_run": 182.97255149809644,
+    "device_ms_max_run": 183.03333249059506,
+    "end_to_end_ms": 199.79847598006018,
+    "trace_equals_eager": true
+   },
+   "delta_ms": 59.10582703654654,
+   "gain": 0.24412380946054854
+  },
+  "fast": {
+   "A": {
+    "device_ms_run_medians": [
+     240.87940400931984,
+     240.95452699111775,
+     240.93956951401196,
+     240.92487001325935,
+     240.93924547196366
+    ],
+    "device_ms": 240.93924547196366,
+    "device_ms_min_run": 240.87940400931984,
+    "device_ms_max_run": 240.95452699111775,
+    "end_to_end_ms": 257.823484018445,
+    "trace_equals_eager": true
+   },
+   "B": {
+    "device_ms_run_medians": [
+     181.79744851659052,
+     181.78635151707567,
+     181.83799501275644,
+     181.77814601222053,
+     181.84775451663882
+    ],
+    "device_ms": 181.79744851659052,
+    "device_ms_min_run": 181.77814601222053,
+    "device_ms_max_run": 181.84775451663882,
+    "end_to_end_ms": 198.6076950270217,
+    "trace_equals_eager": true
+   },
+   "delta_ms": 59.14179695537314,
+   "gain": 0.24546352687177747
+  }
+ }
+}

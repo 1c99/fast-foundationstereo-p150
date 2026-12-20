@@ -1,0 +1,81 @@
+{
+ "date": "2026-12-19",
+ "tt_metal": "18b718f8cc9c9f15ecec754e28489d1dc915dd81",
+ "code_commit": "2f73db643cb9dc781b13e6e736dcd71023d14758",
+ "inputs": "captured geo_init sources and the 8 geo_lookup disparities of gate scene delivery_area_1l, accurate",
+ "device": {
+  "profiler_header": "ARCH: blackhole, CHIP_FREQ[MHz]: 1350, Max Compute Cores: 120",
+  "method": "device profiler kernel durations of the generic_op, 5 warm-ups dropped, 50 samples",
+  "kernel_ms": {
+   "n": 50,
+   "median": 0.318822,
+   "p10": 0.3149161,
+   "p90": 0.3253318,
+   "min": 0.311744,
+   "max": 0.330336
+  },
+  "ncrisc_reader_ms": {
+   "n": 50,
+   "median": 0.3017215,
+   "p10": 0.2977792,
+   "p90": 0.3082469,
+   "min": 0.294655,
+   "max": 0.313224
+  },
+  "brisc_writer_ms": {
+   "n": 50,
+   "median": 0.31872849999999997,
+   "p10": 0.3148283,
+   "p90": 0.3252373,
+   "min": 0.311607,
+   "max": 0.33025
+  },
+  "trisc0_unpack_ms": {
+   "n": 50,
+   "median": 0.31795249999999997,
+   "p10": 0.3140349,
+   "p90": 0.3244567,
+   "min": 0.310879,
+   "max": 0.329476
+  },
+  "trisc1_math_ms": {
+   "n": 50,
+   "median": 0.3185055,
+   "p10": 0.3145987,
+   "p90": 0.3250138,
+   "min": 0.311432,
+   "max": 0.330017
+  },
+  "trisc2_pack_ms": {
+   "n": 50,
+   "median": 0.317672,
+   "p10": 0.31378059999999997,
+   "p90": 0.324195,
+   "min": 0.31059,
+   "max": 0.32922
+  },
+  "cores": [
+   "110"
+  ]
+ },
+ "traced_replay_wall": {
+  "method": "host wall time of ttnn.execute_trace(blocking=True) of one generic_op, 5 warm-ups dropped, 50 samples",
+  "wall_ms": {
+   "n": 50,
+   "median": 0.34106848761439323,
+   "p10": 0.3360880189575255,
+   "p90": 0.3497102879919112,
+   "min": 0.3341360134072602,
+   "max": 0.35526498686522245
+  }
+ },
+ "tt_smi_aiclk_mhz": {
+  "before": [
+   "1350"
+  ],
+  "after": [
+   " 800"
+  ]
+ },
+ "kill_line_ms": 3.12
+}

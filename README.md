@@ -20,12 +20,12 @@ NVIDIA's C-Fast-FoundationStereo stereo disparity network running on one Tenstor
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
-| Traced forward on the device, 480 x 640 pair, 8 iterations (p50, N=20) | 241.0 | 242.2 | ms |
-| Same, before the two data-movement fixes of 2026-12-18 (p50, N=20) | 266.8 | 268.0 | ms |
-| Python `predict`: crop and normalise, upload, trace replay, read-back (p50, N=20) | 258.2 | 259.4 | ms |
-| Served `POST /predict` of the synthetic pair, request total (N=1) | 310 | 311 | ms |
+| Traced forward on the device, 480 x 640 pair, 8 iterations (p50, N=20) | 181.8 | 183.0 | ms |
+| Same, before the fused geo-lookup kernel of 2026-12-19 (A/B, median of 5 runs of N=20) | 240.9 | 242.1 | ms |
+| Python `predict`: crop and normalise, upload, trace replay, read-back (p50, N=20) | 198.5 | 200.5 | ms |
+| Served `POST /predict` of the synthetic pair, request total (N=1) | 252 | 257 | ms |
 
-Source: [`bench.json`](packaging/evidence/p150/wavefive-r7-9700x/bench.json), [`smoke.tt.accurate.json`](packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.accurate.json), [`smoke.tt.fast.json`](packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.fast.json), [`speed/speed_ab.json`](packaging/evidence/p150/wavefive-r7-9700x/speed/speed_ab.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
+Source: [`bench.json`](packaging/evidence/p150/wavefive-r7-9700x/bench.json), [`kernel/speed_ab.json`](packaging/evidence/p150/wavefive-r7-9700x/kernel/speed_ab.json), [`smoke.tt.accurate.json`](packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.accurate.json), [`smoke.tt.fast.json`](packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.fast.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
 
 Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Status: **Runs on p150a** (it runs; accuracy is in [Accuracy](#accuracy)).
 

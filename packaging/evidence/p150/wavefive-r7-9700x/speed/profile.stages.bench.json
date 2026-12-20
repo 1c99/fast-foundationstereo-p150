@@ -1,0 +1,63 @@
+{
+ "commit": "6f38a8d4af8c1089171139d6bda01b2ce9077ea6",
+ "input": "480x640",
+ "iters": 8,
+ "profiles": {
+  "accurate": {
+   "trace_equals_eager": true,
+   "trace_check": {
+    "delivery_area_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "delivery_area_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "electro_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "electro_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "facade_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "playground_1l": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "playground_2s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "terrace_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    },
+    "terrains_1s": {
+     "bitwise_equal": true,
+     "max_abs": 0.0
+    }
+   },
+   "device_ms": {
+    "n": 20,
+    "median": 242.17303149634972,
+    "min": 242.07161599770188,
+    "max": 242.31131502892822,
+    "mean": 242.1822045056615
+   },
+   "end_to_end_ms": {
+    "n": 20,
+    "median": 302.5385204819031,
+    "min": 262.0509219705127,
+    "max": 445.71843498852104,
+    "mean": 307.49311579565983
+   },
+   "host_ops": []
+  }
+ }
+}

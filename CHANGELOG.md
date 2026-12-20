@@ -6,6 +6,33 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
+### Added
+
+- `code/tt_ffs/reference/lookup_windows.py`, the fused geo-lookup kernel's math on the host, with host tests against
+  `TorchOps.geo_lookup`; `test_lookup_kernel_device.py` checks the kernel against it on captured scenes
+  (`code/scripts/capture_geo_sources.py` writes them), and `code/scripts/time_lookup_kernel.py` times the kernel
+  alone.
+- `code/scripts/profile_ops.py` also sums the device op profile by model stage.
+
+### Changed
+
+- The refinement loop's geometry and correlation lookup is one custom `ttnn.generic_op`
+  (`code/tt_ffs/tt/lookup_kernel.py`, kernels `code/tt_ffs/tt/kernels/lookup_{reader,compute,writer}.cpp`) instead of
+  four `grid_sample` calls and 19 glue ops per iteration, and `geo_init` lays its sources out one page per pixel.
+  Traced forward 242.1 -> 183.0 ms (`accurate`) and 240.9 -> 181.8 ms (`fast`) in an alternating A/B on the WAVEFIVE
+  p150a (`packaging/evidence/p150/wavefive-r7-9700x/kernel/`).
+- The output is not bit-identical to the previous code, so the whole accuracy check v2 ran again on this code
+  (`packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2-fused-lookup/results.json`): every one of the 68 rows keeps
+  its verdict, the port verdict stays FAIL and every negative control still fails as required. The frozen end-to-end
+  gates hold and the traced output equals the untraced one. The published verdict stays the first committed run
+  (`cleanroom-v2/`).
+- The README speed table, the model card and `docs/PERFORMANCE.md` read the kernel's measurements (`bench.json`,
+  `kernel/speed_ab.json`, `kernel/kernel_time.json`) and the served smoke tests run on this code.
+- CI installs `torch==2.11.0` and `torchvision==0.26.0` (CPU wheels), the versions of the WAVEFIVE reference
+  environment and tt-metal `18b718f8`, instead of the newest wheels.
+
 ## [0.1.2] - 2026-12-18
 
 ### Added

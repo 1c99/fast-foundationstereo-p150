@@ -17,6 +17,7 @@ import torch
 import ttnn
 
 from ..host import decompositions as dec
+from .lookup_kernel import fused_geo_lookup
 from .profiles import PROFILES, Profile
 
 DRAM = ttnn.DRAM_MEMORY_CONFIG
@@ -528,14 +529,14 @@ class TTOps:
     # ------------------------------------------------------------------ refinement
     def lookup_layout(self, C: int, K: int, levels: int) -> list[int]:
         """Channel order of `geo_lookup` here: per level the volume taps tap-major over the 32 padded volume
-        channels, then the K correlation taps. Entry i is the canonical channel (TorchOps order) of device channel i,
-        or -1 for a zero pad channel."""
+        channels, then the K correlation taps padded to a whole tile of columns. Entry i is the canonical channel
+        (TorchOps order) of device channel i, or -1 for a zero pad channel."""
         cp, out, base = pad32(C), [], 0
         for _ in range(levels):
             for k in range(K):
                 out += [base + c * K + k if c < C else -1 for c in range(cp)]
             base += C * K
-            out += [base + k for k in range(K)]
+            out += [base + k if k < K else -1 for k in range(pad32(K))]
             base += K
         return out
 
@@ -569,15 +570,17 @@ class TTOps:
     CORR_PAD = 5   # the correlation images cover x in [-5, W + 4], so a sample whose taps reach the row is in range
 
     def geo_init(self, geo: DT, fl: DT, fr: DT, levels: int, radius: int = 4):
-        """Lookup sources for `ttnn.grid_sample` (zero padding, align_corners=True).
+        """Lookup sources for `fused_geo_lookup`, one row-major page per pixel.
 
-        Volume: N one-row images [N, 1, D, 32], sampled at the 2r+1 tap positions. Correlation: the cosine all-pairs
-        correlation of each image row, and for each pixel n a one-row image whose channel c at position p holds
-        corr_n(p - CORR_PAD + c - r) (zero outside the row); one bilinear sample at x then returns all 2r+1 taps,
+        Volume: [1, 1, N, D_l * 32], the 32 padded channels of each disparity position in a row, sampled at the 2r+1
+        tap positions. Correlation: the cosine all-pairs correlation of each image row, and for each pixel n a
+        one-row image [1, 1, N, (W_l + 2 * CORR_PAD) * 32] whose channel c at position p holds
+        corr_n(p - CORR_PAD + c - r) (zero outside the row); one linear sample at x then returns all 2r+1 taps,
         because linear interpolation commutes with an integer shift. Each coarser level averages neighbour pairs."""
         B, D, H, W, C = geo.shape
         gt = geo.t if geo.t.shape[-1] == pad32(C) else self._pad_last(geo.t)
         N, cp, K = H * W, pad32(C), 2 * radius + 1
+        assert cp == 32, cp
         g = ttnn.transpose(ttnn.reshape(gt, (1, D, N, cp)), 1, 2)               # [1, N, D, cp]
         g = ttnn.to_layout(ttnn.reshape(g, (N, 1, D, cp)), ttnn.ROW_MAJOR_LAYOUT)
         C2 = fl.c
@@ -598,8 +601,8 @@ class TTOps:
                 Ws.append(Ws[-1] // 2)
             sel = self._const(("corr_sel", W, i, K), lambda i=i: self._tile(self._corr_selector(W, i, K), ttnn.bfloat16))
             img = ttnn.matmul(corr, sel, compute_kernel_config=kcfg, dtype=ttnn.bfloat16)  # [1, 1, N, width*32]
-            img = ttnn.to_layout(img, ttnn.ROW_MAJOR_LAYOUT)
-            corrs.append(ttnn.reshape(img, (N, 1, Ws[-1] + 2 * self.CORR_PAD, 32)))
+            corrs.append(ttnn.to_layout(img, ttnn.ROW_MAJOR_LAYOUT))
+        geos = [ttnn.reshape(t, (1, 1, N, L * cp)) for t, L in zip(geos, Ls)]
         return {"geo": geos, "corr": corrs, "L": Ls, "W": Ws, "shape": (B, H, W), "C": C}
 
     def _corr_selector(self, W: int, level: int, K: int) -> torch.Tensor:
@@ -622,45 +625,11 @@ class TTOps:
         return (avg @ sel.reshape(Wl, width * 32)).contiguous()
 
     def geo_lookup(self, pyr, disp: DT, radius: int) -> DT:
-        """Channels in `lookup_layout` order. The sampling grids are affine in the disparity: grid = disp * a + b with
-        per-level constants a and b (per pixel for the correlation), all fp32."""
+        """Channels in `lookup_layout` order, one `fused_geo_lookup` program (tt/lookup_kernel.py; the math is
+        reference/lookup_windows.py)."""
         B, H, W = pyr["shape"]
-        N, K, P = B * H * W, 2 * radius + 1, self.CORR_PAD
-        dk = torch.arange(-radius, radius + 1, dtype=torch.float32)
-        ww = torch.arange(W, dtype=torch.float32).repeat(H)
-        d = ttnn.reshape(disp.t, (1, 1, N, 1))
-        out = []
-        for i, (g, c) in enumerate(zip(pyr["geo"], pyr["corr"])):
-            s, L, Wi = 1.0 / 2 ** i, pyr["L"][i], pyr["W"][i]
-
-            def geo_ab(s=s, L=L):
-                a = torch.zeros(1, 2 * K)
-                b = torch.zeros(1, 2 * K)
-                a[0, 0::2] = s * 2 / (L - 1)
-                b[0, 0::2] = dk * 2 / (L - 1) - 1
-                return self._tile(a, ttnn.float32), self._tile(b, ttnn.float32)
-
-            def corr_ab(s=s, Wi=Wi):
-                span = Wi + 2 * P - 1
-                a = torch.tensor([[-s * 2 / span, 0.0]])
-                b = torch.zeros(N, 2)
-                b[:, 0] = (ww * s + P) * 2 / span - 1
-                return self._tile(a, ttnn.float32), self._tile(b.reshape(1, 1, N, 2), ttnn.float32)
-
-            ga, gb = self._const(("geo_ab", i, L), geo_ab)
-            grid = ttnn.add(ttnn.multiply(d, ga), gb)                                   # [1, 1, N, 2K]
-            # Untilize first, then reshape: in row-major the reshape is a view, while the tiled reshape to N
-            # one-row tiles was a 0.4 ms copy per grid, 32 per forward (profile_ops.py).
-            grid = ttnn.reshape(ttnn.to_layout(grid, ttnn.ROW_MAJOR_LAYOUT), (N, 1, 1, 2 * K))
-            vg = ttnn.grid_sample(g, grid, align_corners=True, batch_output_channels=True)   # [N, 1, 1, K*cp]
-            out.append(ttnn.to_layout(ttnn.reshape(vg, (1, 1, N, vg.shape[-1])), ttnn.TILE_LAYOUT))
-            ca, cb = self._const(("corr_ab", i, Wi), corr_ab)
-            grid = ttnn.add(ttnn.multiply(d, ca), cb)                                   # [1, 1, N, 2]
-            grid = ttnn.reshape(ttnn.to_layout(grid, ttnn.ROW_MAJOR_LAYOUT), (N, 1, 1, 2))
-            vc = ttnn.grid_sample(c, grid, align_corners=True)                           # [N, 1, 1, 32]
-            vc = ttnn.to_layout(ttnn.reshape(vc, (1, 1, N, 32)), ttnn.TILE_LAYOUT)
-            out.append(ttnn.slice(vc, [0, 0, 0, 0], [1, 1, N, K]))
-        y = ttnn.concat([ttnn.typecast(t, ttnn.bfloat16) if t.dtype != ttnn.bfloat16 else t for t in out], dim=3)
+        assert radius == 4 and len(pyr["geo"]) == 2, (radius, len(pyr["geo"]))
+        y = fused_geo_lookup(ttnn.reshape(disp.t, (1, 1, B * H * W, 1)), pyr["geo"] + pyr["corr"], W)
         return DT(y, (B, H, W, y.shape[-1]))
 
     def context_upsample(self, disp: DT, w: DT) -> DT:

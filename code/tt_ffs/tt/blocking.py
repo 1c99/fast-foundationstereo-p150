@@ -8,6 +8,8 @@ block (kernel volume * C_in_block / 32 by C_out_block / 32 tiles) must fit in L1
 ALIGN = 32
 MAX_WEIGHT_TILES = 216
 TARGET_VOXELS = 256   # p150 sweep (code/scripts/conv3d_sweep.py): 4x4x16 blocks beat 1x4x16 by 1.6x at 48x120x160
+FULL_RES_VOXELS = 1 << 19        # 48x120x160 and up: 8x8x16 blocks were the fastest of the 2026-12-22 sweep
+FULL_RES_TARGET_VOXELS = 1024
 
 
 def _divisors_aligned(c: int):
@@ -31,9 +33,13 @@ def spatial_block(out_dhw, stride=(1, 1, 1)):
     """W up to 16 and H up to 4 output voxels per block; T takes the rest of the voxel target. Strided convs keep
     the 64-voxel blocks of the earlier ports (the sweep covered stride 1 only)."""
     d, h, w = out_dhw
+    full = tuple(stride) == (1, 1, 1) and d * h * w >= FULL_RES_VOXELS
     w_b = min(w, 16)
-    h_b = min(h, 4)
-    target = TARGET_VOXELS if tuple(stride) == (1, 1, 1) else 64
+    h_b = min(h, 8 if full else 4)
+    if full:
+        target = FULL_RES_TARGET_VOXELS
+    else:
+        target = TARGET_VOXELS if tuple(stride) == (1, 1, 1) else 64
     t_b = min(d, max(1, target // (w_b * h_b)))
     return t_b, h_b, w_b
 

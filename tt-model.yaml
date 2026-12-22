@@ -158,10 +158,10 @@ card:
 
     Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Each number is read from the evidence at https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x, and https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/PERFORMANCE.md has every speed row and how it was measured.
 
-    - Traced forward on the device, 480 x 640 pair, 8 iterations (p50, N=20): 181.8 ms (`fast`), 183.0 ms (`accurate`)
-    - Same, before the fused geo-lookup kernel of 2026-12-19 (A/B, median of 5 runs of N=20): 240.9 ms (`fast`), 242.1 ms (`accurate`)
-    - Python `predict`: crop and normalise, upload, trace replay, read-back (p50, N=20): 198.5 ms (`fast`), 200.5 ms (`accurate`)
-    - Served `POST /predict` of the synthetic pair, request total (N=1): 252 ms (`fast`), 257 ms (`accurate`)
+    - Traced forward on the device, 480 x 640 pair, 8 iterations (p50, N=20): 134.2 ms (`fast`), 135.3 ms (`accurate`)
+    - Same, release 0.2.0 (alternating A/B, median of 6 runs of N=20): 181.8 ms (`fast`), 183.0 ms (`accurate`)
+    - Python `predict`: crop and normalise, upload, trace replay, read-back (p50, N=20): 152.4 ms (`fast`), 153.2 ms (`accurate`)
+    - Served `POST /predict` of the synthetic pair, request total (N=1): 209 ms (`fast`), 215 ms (`accurate`)
   limitations: |
     - Research use only. Not a medical device, not for diagnosis, and not for any clinical decision.
     - Not for driving, navigation or any other safety-relevant use.

@@ -1,8 +1,10 @@
 """The TTNN backend of `tt_ffs.model`, with the names and contracts of `reference.torch_ops.TorchOps`.
 
-A tensor is a `DT`: a ttnn tensor [1, 1, rows, C] in TILE layout in DRAM, with its logical channels-last shape.
-Volumes keep their channel axis padded to a multiple of 32 with zero channels (conv3d needs it); every op on a
-volume keeps those channels at zero. conv3d reads and writes ROW_MAJOR [B, D, H, W, C] and converts at its edges.
+A tensor is a `DT`: a ttnn tensor [1, 1, rows, C] in DRAM, with its logical channels-last shape, in TILE layout or,
+for a volume, ROW_MAJOR. Volumes keep their channel axis padded to a multiple of 32 with zero channels (conv3d needs
+it); every op on a volume keeps those channels at zero. conv3d reads and writes ROW_MAJOR [B, D, H, W, C] and its
+output stays ROW_MAJOR: the activations, adds and gates between conv3d layers run on it in place
+(tt/rm_eltwise.py), and the ops that need tiles convert at their entry (`_tiled`).
 
 Every op runs on the device; `host_calls` stays empty and the evidence of every run records it.
 """
@@ -17,10 +19,15 @@ import torch
 import ttnn
 
 from ..host import decompositions as dec
+from ..reference.volume_oracle import gx_matrix
 from .lookup_kernel import fused_geo_lookup
+from .phase_shuffle import phase_shuffle
+from .rm_eltwise import rm_eltwise
+from .volume_kernel import fused_cost_volume
 from .profiles import PROFILES, Profile
 
 DRAM = ttnn.DRAM_MEMORY_CONFIG
+RM = ttnn.ROW_MAJOR_LAYOUT
 
 
 def pad32(c: int) -> int:
@@ -88,6 +95,12 @@ class TTOps:
 
     def _like(self, x: DT, t, c: int | None = None) -> DT:
         return DT(t, x.shape[:-1] + (c if c is not None else x.c,))
+
+    def _tiled(self, x: DT) -> DT:
+        return self._like(x, ttnn.to_layout(x.t, ttnn.TILE_LAYOUT, memory_config=DRAM)) if x.t.layout == RM else x
+
+    def _rows_rm(self, x: DT):
+        return x.t if x.t.layout == RM else ttnn.to_layout(x.t, RM, memory_config=DRAM)
 
     # ------------------------------------------------------------------ batch and token views
     def cat_batch(self, xs):
@@ -186,13 +199,11 @@ class TTOps:
         t = x.t
         if t.shape[-1] != cphys:
             t = ttnn.pad(t, [(0, 0), (0, 0), (0, 0), (0, cphys - t.shape[-1])], 0.0)
-        t = ttnn.to_layout(t, ttnn.ROW_MAJOR_LAYOUT, memory_config=DRAM)
-        return ttnn.reshape(t, (B, D, H, W, cphys))
+        return ttnn.reshape(self._rows_rm(DT(t, x.shape)), (B, D, H, W, cphys))
 
     def _vol_out(self, y, shape, c_logical: int) -> DT:
         B, D, H, W, C = y.shape
-        y = ttnn.reshape(y, (1, 1, B * D * H * W, C))
-        return DT(ttnn.to_layout(y, ttnn.TILE_LAYOUT, memory_config=DRAM), (B, D, H, W, c_logical))
+        return DT(ttnn.reshape(y, (1, 1, B * D * H * W, C)), (B, D, H, W, c_logical))
 
     def _conv3d_layer(self, w, b, stride, padding):
         """conv3d with weights padded to 32-multiples on both channel axes; output keeps zero pad channels."""
@@ -259,26 +270,26 @@ class TTOps:
             for (sd, sh, sw), (run_vol, _, _) in cache["phases"]:
                 xs = ttnn.slice(xv, [0, sd, sh, sw, 0], [B, sd + D + 1, sh + H + 1, sw + W + 1, cinp])
                 ys.append(run_vol(xs, (D + 1, H + 1, W + 1)))
-            coutp = pad32(cout)
-            y = ttnn.concat(ys, dim=4)                                    # [B, D, H, W, (ad, ah, aw, c)]
-            y = ttnn.reshape(y, (B * D, H, W, 2, 2, 2 * coutp))
-            y = ttnn.permute(y, (0, 3, 1, 4, 2, 5))
-            y = ttnn.reshape(y, (B, 2 * D, 2 * H, 2 * W, coutp))
-            return self.act(self._vol_out(y, None, cout), act)
+            return self._vol_out(phase_shuffle(ys, act), None, cout)
         return run
 
     # ------------------------------------------------------------------ elementwise
     def act(self, x: DT, kind):
         if kind is None:
             return x
-        t = x.t
+        if x.t.layout == RM and kind in ("relu", "leaky"):
+            return self._like(x, rm_eltwise(x.t, kind))
+        t = self._tiled(x).t
         y = {"relu": lambda: ttnn.relu(t), "leaky": lambda: ttnn.leaky_relu(t, negative_slope=0.01),
              "gelu": lambda: ttnn.gelu(t, fast_and_approximate_mode=False), "sigmoid": lambda: ttnn.sigmoid(t),
              "tanh": lambda: ttnn.tanh(t)}[kind]()
         return self._like(x, y)
 
-    def add(self, a: DT, b: DT) -> DT:
-        return self._like(a, ttnn.add(a.t, b.t, memory_config=DRAM))
+    def add(self, a: DT, b: DT, act=None) -> DT:
+        if RM in (a.t.layout, b.t.layout):
+            mode = {None: "add", "relu": "add_relu"}[act]
+            return self._like(a, rm_eltwise(self._rows_rm(a), mode, self._rows_rm(b)))
+        return self.act(self._like(a, ttnn.add(a.t, b.t, memory_config=DRAM)), act)
 
     def sub(self, a: DT, b: DT) -> DT:
         return self._like(a, ttnn.subtract(a.t, b.t, memory_config=DRAM))
@@ -339,6 +350,8 @@ class TTOps:
         if g.shape[-1] != cp:
             g = ttnn.pad(g, [(0, 0), (0, 0), (0, 0), (0, cp - g.shape[-1])], 0.0)
         g = ttnn.reshape(g, (1, 1, H * W, cp))
+        if cv.t.layout == RM:
+            return DT(rm_eltwise(cv.t, "gate", ttnn.to_layout(g, RM, memory_config=DRAM)), cv.shape)
         y = ttnn.multiply(ttnn.reshape(cv.t, (1, D, H * W, cp)), g, memory_config=DRAM)
         return DT(ttnn.reshape(y, (1, 1, D * H * W, cp)), cv.shape)
 
@@ -386,19 +399,43 @@ class TTOps:
             return ttnn.to_layout(ttnn.reshape(y, (1, 1, H * W, C)), ttnn.TILE_LAYOUT)
         return shifted
 
+    def _gwc_features(self, fl: DT, fr: DT, groups: int, normalize: bool):
+        C = fl.c
+        kcfg = self._kcfg("HiFi4")
+        G = self._const(("group", C, groups), lambda: self._group_matrix(C, groups))
+        l, r = ttnn.typecast(fl.t, ttnn.float32), ttnn.typecast(fr.t, ttnn.float32)
+        if not normalize:
+            return l, r
+        GT = self._const(("group_t", C, groups), lambda: self._tile(self.download_group_t(C, groups), ttnn.float32))
+
+        def unit(t):
+            n2 = ttnn.matmul(ttnn.multiply(t, t), G, compute_kernel_config=kcfg)
+            inv = ttnn.rsqrt(ttnn.maximum(n2, 1e-24))
+            return ttnn.multiply(t, ttnn.matmul(inv, GT, compute_kernel_config=kcfg))
+        return unit(l), unit(r)
+
+    def cost_volume(self, fl: DT, fr: DT, pl: DT, pr: DT, maxdisp: int, groups: int, normalize: bool = True,
+                    shift: int = 0) -> DT:
+        """[gwc_volume | concat_volume] along channels, [1, D, H, W, groups + 2P] bf16, as one fused kernel
+        (tt/volume_kernel.py, math in reference/volume_oracle.py) on the same fp32 l, r as gwc_volume. shift != 0 (the
+        'gwc_shift' negative control) shifts the gwc part by d + shift but the concat part by d, which the kernel's
+        single window does not do, so it keeps the per-disparity ttnn path."""
+        if shift:
+            return self.cat([self.gwc_volume(fl, fr, maxdisp, groups, normalize, shift),
+                             self.concat_volume(pl, pr, maxdisp)])
+        _, H, W, C = fl.shape
+        P = pl.c
+        l, r = self._gwc_features(fl, fr, groups, normalize)
+        rm = lambda t: ttnn.to_layout(t, ttnn.ROW_MAJOR_LAYOUT, memory_config=DRAM)
+        pf, prf = (ttnn.typecast(t.t, ttnn.float32) for t in (pl, pr))
+        gx = self._const(("vol_gx", C, groups, P), lambda: self._tile(gx_matrix(C, groups, P), ttnn.float32))
+        return DT(fused_cost_volume(l, pf, rm(r), rm(prf), gx, W, maxdisp), (1, maxdisp, H, W, groups + 2 * P))
+
     def gwc_volume(self, fl: DT, fr: DT, maxdisp: int, groups: int, normalize: bool = True, shift: int = 0) -> DT:
         _, H, W, C = fl.shape
         kcfg = self._kcfg("HiFi4")
         G = self._const(("group", C, groups), lambda: self._group_matrix(C, groups))
-        l, r = ttnn.typecast(fl.t, ttnn.float32), ttnn.typecast(fr.t, ttnn.float32)
-        if normalize:
-            GT = self._const(("group_t", C, groups), lambda: self._tile(self.download_group_t(C, groups), ttnn.float32))
-
-            def unit(t):
-                n2 = ttnn.matmul(ttnn.multiply(t, t), G, compute_kernel_config=kcfg)
-                inv = ttnn.rsqrt(ttnn.maximum(n2, 1e-24))
-                return ttnn.multiply(t, ttnn.matmul(inv, GT, compute_kernel_config=kcfg))
-            l, r = unit(l), unit(r)
+        l, r = self._gwc_features(fl, fr, groups, normalize)
         planes = []
         shifted = self._shifter(r, H, W, C, maxdisp + shift)
         for d in range(maxdisp):
@@ -466,6 +503,7 @@ class TTOps:
         T, cp = B * H * W * D, cv.t.shape[-1]
         kcfg = self._kcfg("HiFi4")
         k = self._head_mix_consts(C, heads)
+        cv = self._tiled(cv)
         x = ttnn.transpose(ttnn.reshape(cv.t, (1, D, H * W, cp)), 1, 2)             # [1, HW, D, cp]
         x = ttnn.slice(ttnn.reshape(x, (1, 1, T, cp)), [0, 0, 0, 0], [1, 1, T, C])
         pos = self._const(("dpos", D, H * W), lambda: self._tile(p["pos"][:D].float().repeat(H * W, 1).reshape(1, 1, T, C)))
@@ -499,6 +537,7 @@ class TTOps:
         B, D, H, W, C = x.shape
         cp = x.t.shape[-1]
         kcfg = self._kcfg("HiFi4")
+        x = self._tiled(x)
         md, mh, mw = (self._const(("interp", n), lambda n=n: self._tile(dec.interp_matrix(n, 4).t().contiguous(),
                                                                          ttnn.bfloat16)) for n in (D, H, W))
 
@@ -517,7 +556,7 @@ class TTOps:
 
     def soft_argmin(self, logits: DT):
         B, D, H, W, _ = logits.shape
-        x = ttnn.slice(logits.t, [0, 0, 0, 0], [1, 1, D * H * W, 1])
+        x = ttnn.slice(self._tiled(logits).t, [0, 0, 0, 0], [1, 1, D * H * W, 1])
         x = ttnn.typecast(ttnn.reshape(x, (1, 1, D, H * W)), ttnn.float32)
         x = ttnn.transpose(x, 2, 3)                                         # [1, 1, HW, D]
         prob = ttnn.softmax(x, dim=-1, numeric_stable=True, compute_kernel_config=self._kcfg("HiFi4"))
@@ -578,6 +617,7 @@ class TTOps:
         corr_n(p - CORR_PAD + c - r) (zero outside the row); one linear sample at x then returns all 2r+1 taps,
         because linear interpolation commutes with an integer shift. Each coarser level averages neighbour pairs."""
         B, D, H, W, C = geo.shape
+        geo = self._tiled(geo)
         gt = geo.t if geo.t.shape[-1] == pad32(C) else self._pad_last(geo.t)
         N, cp, K = H * W, pad32(C), 2 * radius + 1
         assert cp == 32, cp

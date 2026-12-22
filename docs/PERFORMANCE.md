@@ -9,10 +9,10 @@ The whole forward is one metal trace. On every gate-split scene the traced dispa
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
-| Traced forward on the device, inputs on the device (p50, N=20) | 181.8 | 183.0 | ms |
-| Traced forward, fastest of N=20 | 181.7 | 182.9 | ms |
-| Traced forward, slowest of N=20 | 182.0 | 183.2 | ms |
-| Python `predict` with host pre-processing, upload and read-back (p50, N=20) | 198.5 | 200.5 | ms |
+| Traced forward on the device, inputs on the device (p50, N=20) | 134.2 | 135.3 | ms |
+| Traced forward, fastest of N=20 | 134.1 | 135.2 | ms |
+| Traced forward, slowest of N=20 | 134.3 | 135.4 | ms |
+| Python `predict` with host pre-processing, upload and read-back (p50, N=20) | 152.4 | 153.2 | ms |
 
 Source: [`bench.json`](../packaging/evidence/p150/wavefive-r7-9700x/bench.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
 
@@ -39,19 +39,32 @@ The refinement loop's lookup (per iteration four `grid_sample` calls, the grid a
 
 Source: [`kernel/kernel_time.json`](../packaging/evidence/p150/wavefive-r7-9700x/kernel/kernel_time.json), [`kernel/speed_ab.json`](../packaging/evidence/p150/wavefive-r7-9700x/kernel/speed_ab.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
 
+## The three kernels and conv3d blocks of 2026-12-22
+
+The cost volume, the elementwise ops between the conv3d layers and the pixel shuffle of the transposed conv3d are three more custom `ttnn.generic_op` kernels (`code/tt_ffs/tt/{volume_kernel,rm_eltwise,phase_shuffle}.py`), and the full-resolution conv3d layers use 8x8x16 output blocks. Every stage tap of two gate scenes is bit-identical to the previous code in both profiles, and all 68 accuracy check v2 rows are unchanged (`round2-2026-12-22/README.md`).
+
+| measurement | fast | accurate | unit |
+| --- | --- | --- | --- |
+| Traced forward before, A/B median of 6 runs (N=20 each) | 181.8 | 183.0 | ms |
+| Traced forward after, same A/B | 134.2 | 135.2 | ms |
+| Python `predict` before, A/B median of 6 runs (N=20 each) | 199.0 | 200.2 | ms |
+| Python `predict` after, same A/B | 151.2 | 152.4 | ms |
+
+Source: [`round2-2026-12-22/ab_rr.json`](../packaging/evidence/p150/wavefive-r7-9700x/round2-2026-12-22/ab_rr.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
+
 ## Served request
 
 One `POST /predict` of the shipped synthetic pair (base64 PNGs in JSON, a 16-bit disparity PNG out) by the served smoke test, uvicorn on the same host.
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
-| Request total, client side (N=1) | 252 | 257 | ms |
-| Model time inside the request (N=1) | 198 | 199 | ms |
-| Server boot to ready, weights cached | 3150 | 3174 | ms |
+| Request total, client side (N=1) | 209 | 215 | ms |
+| Model time inside the request (N=1) | 151 | 152 | ms |
+| Server boot to ready, weights cached | 3522 | 3611 | ms |
 
 Source: [`smoke.tt.accurate.json`](../packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.accurate.json), [`smoke.tt.fast.json`](../packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.fast.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
 
 ## Notes
 
-- The two profiles differ only in math fidelity and run at the same speed within about 1 %: on the p150a this network is bound by data movement, not by math. `kernel/profile.stages.json` breaks the device kernel time down by op and model stage.
+- The two profiles differ only in math fidelity and run at the same speed within about 1 %: on the p150a math is not what limits this network. `round2-2026-12-22/profile.stages.json` breaks the device kernel time down by op and model stage; data-movement ops are 40 % of it.
 - No GPU was measured. The `cpu_fp32` backend is the accuracy reference, not a speed baseline.

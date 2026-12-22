@@ -1,0 +1,6 @@
+.xxx                                                                     [100%]
+=========================== short test summary info ============================
+XFAIL code/tt_ffs/tests/test_e2e_device.py::test_disparity_rows_within_frozen_bounds[gate-fast] - recorded v2 failures of fast: ['gate.disp_pcc']
+XFAIL code/tt_ffs/tests/test_e2e_device.py::test_disparity_rows_within_frozen_bounds[heldout-accurate] - recorded v2 failures of accurate: ['heldout.disp_pcc']
+XFAIL code/tt_ffs/tests/test_e2e_device.py::test_disparity_rows_within_frozen_bounds[heldout-fast] - recorded v2 failures of fast: ['heldout.disp_nrmse', 'heldout.disp_pcc']
+1 passed, 3 xfailed in 18.08s

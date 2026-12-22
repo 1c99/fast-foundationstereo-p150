@@ -131,8 +131,8 @@ class TorchOps:
     def act(self, x, kind):
         return ACTS[kind](x)
 
-    def add(self, a, b):
-        return a + b
+    def add(self, a, b, act=None):
+        return ACTS[act](a + b)
 
     def sub(self, a, b):
         return a - b
@@ -200,6 +200,10 @@ class TorchOps:
             elif 0 < s < W:
                 vol[:, d, :, s:] = (l[:, :, s:] * r[:, :, :-s]).sum(-1)
         return vol.to(fl.dtype)
+
+    def cost_volume(self, fl, fr, pl, pr, maxdisp: int, groups: int, normalize: bool = True, shift: int = 0):
+        """[gwc_volume | concat_volume] along channels; the concat part ignores `shift`."""
+        return self.cat([self.gwc_volume(fl, fr, maxdisp, groups, normalize, shift), self.concat_volume(pl, pr, maxdisp)])
 
     def concat_volume(self, pl, pr, maxdisp: int):
         """[B, D, H, W, 2C]: the left projection at every d, the right one shifted by d with zeros where w < d."""

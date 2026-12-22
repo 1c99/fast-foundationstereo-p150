@@ -6,6 +6,29 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- Device and host tests of the three new kernels (`test_volume_kernel_{host,device}.py`, `test_rm_eltwise_device.py`,
+  `test_phase_shuffle_device.py`) and their timing scripts (`code/scripts/time_volume_kernel.py`,
+  `code/scripts/time_rm_eltwise.py`).
+- `code/scripts/dump_taps.py`, which saves every stage output of the device so two versions of the code can be
+  compared bit for bit.
+
+### Changed
+
+- The cost volume, the elementwise ops between the conv3d layers and the pixel shuffle of the transposed conv3d are
+  three custom `ttnn.generic_op` kernels (`code/tt_ffs/tt/{volume_kernel,rm_eltwise,phase_shuffle}.py`), and the
+  full-resolution conv3d layers use 8x8x16 output blocks. Traced forward 183.0 -> 135.2 ms (`accurate`) and 181.8 ->
+  134.2 ms (`fast`) in an alternating A/B on the WAVEFIVE p150a
+  (`packaging/evidence/p150/wavefive-r7-9700x/round2-2026-12-22/`).
+- The output does not change: every stage tap of two gate scenes is bit-identical to 0.2.0 in both profiles, and the
+  accuracy check v2, run again on this code, gives the same 68 rows. The port verdict stays FAIL and every negative
+  control still fails as required. The published verdict stays the first committed run (`cleanroom-v2/`).
+- The README speed table, the model card and `docs/PERFORMANCE.md` read new measurements of this code (`bench.json`,
+  `round2-2026-12-22/ab_rr.json`), and the served smoke tests ran again on it.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

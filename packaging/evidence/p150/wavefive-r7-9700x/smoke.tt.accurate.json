@@ -3,18 +3,18 @@
   "backend": "tt",
   "profile": "accurate",
   "hardware": "p150",
-  "boot_ms": 3174.3
+  "boot_ms": 3610.8
  },
  "predict": {
   "grid_max_abs_px": 0.04546928405761719,
   "median_abs_px": 0.008849143981933594,
   "timing_ms": {
-   "decode": 20.968,
-   "lock_wait": 0.001,
-   "preprocess": 1.612,
-   "model": 199.067,
-   "total": 200.678,
-   "request_total": 257.141
+   "decode": 24.085,
+   "lock_wait": 0.004,
+   "preprocess": 2.076,
+   "model": 152.025,
+   "total": 154.101,
+   "request_total": 214.525
   }
  },
  "mismatched_pair_status": 400,

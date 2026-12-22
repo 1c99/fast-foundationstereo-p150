@@ -346,7 +346,7 @@ class FFSNetwork:
         y = o.add(a, x)
         y = self.p8_a(y)
         r = self.p8_res[1](self.p8_res[0](y))
-        return o.act(o.add(r, y), "relu")
+        return o.add(r, y, act="relu")
 
     # ------------------------------------------------------------------ refinement
     def update(self, net, inp, corr, disp, att):
@@ -388,8 +388,8 @@ class FFSNetwork:
         fr0 = o.take_batch(feats[0], 1)
         stem2 = o.instance_norm(self.stem2_b(o.instance_norm(self.stem2_a(left), act="leaky")), act="relu")
         shift = 1 if "gwc_shift" in self.controls else 0
-        gwc = o.gwc_volume(fl[0], fr0, cfg.disp4, cfg.cv_group, "no_normalize" not in self.controls, shift)
-        vol = o.cat([gwc, o.concat_volume(self.proj_cmb(fl[0]), self.proj_cmb(fr0), cfg.disp4)])
+        vol = o.cost_volume(fl[0], fr0, self.proj_cmb(fl[0]), self.proj_cmb(fr0), cfg.disp4, cfg.cv_group,
+                            "no_normalize" not in self.controls, shift)
         taps.put("volume", vol)
         geo = self.cost_filter(vol, fl)
         logits = self.classifier(geo)

@@ -1,0 +1,76 @@
+{
+ "kernel": {
+  "profiler_header": "ARCH: blackhole, CHIP_FREQ[MHz]: 1350, Max Compute Cores: 120",
+  "method": "device profiler kernel durations of the generic_op, 5 warm-ups dropped, 50 samples",
+  "kernel_ms": {
+   "n": 50,
+   "median": 1.412558,
+   "p10": 1.4117972,
+   "p90": 1.4135351000000003,
+   "min": 1.410626,
+   "max": 1.414158
+  },
+  "ncrisc_reader_ms": {
+   "n": 50,
+   "median": 1.400647,
+   "p10": 1.3998959,
+   "p90": 1.4015894000000002,
+   "min": 1.398723,
+   "max": 1.402179
+  },
+  "brisc_writer_ms": {
+   "n": 50,
+   "median": 1.4124249999999998,
+   "p10": 1.4116928999999998,
+   "p90": 1.4133751,
+   "min": 1.410524,
+   "max": 1.413945
+  },
+  "trisc0_unpack_ms": {
+   "n": 50,
+   "median": 1.4119015,
+   "p10": 1.4111774000000001,
+   "p90": 1.4128795,
+   "min": 1.409986,
+   "max": 1.413439
+  },
+  "trisc1_math_ms": {
+   "n": 50,
+   "median": 1.411821,
+   "p10": 1.4110574,
+   "p90": 1.4127953,
+   "min": 1.409887,
+   "max": 1.41342
+  },
+  "trisc2_pack_ms": {
+   "n": 50,
+   "median": 1.4115625,
+   "p10": 1.4108247999999999,
+   "p90": 1.4125178,
+   "min": 1.40965,
+   "max": 1.413087
+  },
+  "cores": [
+   "110"
+  ]
+ },
+ "traced_wall": {
+  "method": "host wall time of ttnn.execute_trace(blocking=True), 5 warm-ups dropped, 50 samples",
+  "kernel_wall_ms": {
+   "n": 50,
+   "median": 1.4287875019363128,
+   "p10": 1.4276189991505817,
+   "p90": 1.4302060997579247,
+   "min": 1.4271599939092994,
+   "max": 1.4381200016941875
+  },
+  "cost_volume_wall_ms": {
+   "n": 50,
+   "median": 2.6547409943304956,
+   "p10": 2.651472903380636,
+   "p90": 2.658686100039631,
+   "min": 2.648814013809897,
+   "max": 2.662782004335895
+  }
+ }
+}

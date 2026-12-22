@@ -13,6 +13,10 @@
 | `profile_ops.py` | p150, then any | device op profile of one forward under `python -m tracy`, and its summary by op code and model stage |
 | `capture_geo_sources.py` | p150 | the fused geo-lookup kernel's real inputs per gate scene (`FFS_GEO_CAP`) |
 | `time_lookup_kernel.py` | p150, then any | the fused geo-lookup kernel's device time alone, and its traced replay wall time |
+| `capture_volume_inputs.py` | p150 | the cost volume kernel inputs and the per-disparity path output per gate scene (`FFS_VOL_CAP`) |
+| `time_volume_kernel.py` | p150, then any | the fused cost-volume kernel device time alone, and its traced replay wall time |
+| `time_rm_eltwise.py` | p150, then any | the row-major eltwise kernel device time per mode, next to the ttnn ops it replaces |
+| `dump_taps.py` | p150, then any | every stage tap of the device model saved to a file, and a bit-for-bit comparison of two files |
 | `profile_summary.py` | any | the non-passing rows and controls of a v2 results file |
 | `eth3d.py` | any | the pre-registered ETH3D splits and readers |
 | `make_samples.py` | CPU | renders the shipped synthetic pair and its fp32 reference |

@@ -1,0 +1,79 @@
+accurate_delivery_area_1l: gwc bit-equal 1.000000, max ulp 0, left-edge rows bit-equal True; max abs vs fp32 torch: gwc kernel 0.00396872 today 0.00396872, concat kernel 0 today 0
+.accurate_delivery_area_2s: gwc bit-equal 1.000000, max ulp 0, left-edge rows bit-equal True; max abs vs fp32 torch: gwc kernel 0.00422055 today 0.00422055, concat kernel 0 today 0
+.fast_delivery_area_1l: gwc bit-equal 1.000000, max ulp 0, left-edge rows bit-equal True; max abs vs fp32 torch: gwc kernel 0.00392646 today 0.00392646, concat kernel 0 today 0
+.fast_delivery_area_2s: gwc bit-equal 1.000000, max ulp 0, left-edge rows bit-equal True; max abs vs fp32 torch: gwc kernel 0.00413465 today 0.00413465, concat kernel 0 today 0
+.kernel vs oracle at d: 0.00396866, at d + 1: 3.40625
+.........................delivery_area_1l it0: 9216/9216 bit-equal, max ulp 0, 5746 zero taps, nonzero there 0
+delivery_area_1l it1: 9216/9216 bit-equal, max ulp 0, 5743 zero taps, nonzero there 0
+delivery_area_1l it2: 9216/9216 bit-equal, max ulp 0, 5723 zero taps, nonzero there 0
+delivery_area_1l it3: 9215/9216 bit-equal, max ulp 1, 5604 zero taps, nonzero there 0
+delivery_area_1l it4: 9216/9216 bit-equal, max ulp 0, 5566 zero taps, nonzero there 0
+delivery_area_1l it5: 9216/9216 bit-equal, max ulp 0, 5517 zero taps, nonzero there 0
+delivery_area_1l it6: 9216/9216 bit-equal, max ulp 0, 5451 zero taps, nonzero there 0
+delivery_area_1l it7: 9216/9216 bit-equal, max ulp 0, 5535 zero taps, nonzero there 0
+delivery_area_2s it0: 9216/9216 bit-equal, max ulp 0, 5596 zero taps, nonzero there 0
+delivery_area_2s it1: 9216/9216 bit-equal, max ulp 0, 5648 zero taps, nonzero there 0
+delivery_area_2s it2: 9216/9216 bit-equal, max ulp 0, 5613 zero taps, nonzero there 0
+delivery_area_2s it3: 9216/9216 bit-equal, max ulp 0, 5614 zero taps, nonzero there 0
+delivery_area_2s it4: 9216/9216 bit-equal, max ulp 0, 5614 zero taps, nonzero there 0
+delivery_area_2s it5: 9216/9216 bit-equal, max ulp 0, 5614 zero taps, nonzero there 0
+delivery_area_2s it6: 9216/9216 bit-equal, max ulp 0, 5614 zero taps, nonzero there 0
+delivery_area_2s it7: 9216/9216 bit-equal, max ulp 0, 5614 zero taps, nonzero there 0
+.frac rows: 8571/9216 bit-equal, max ulp 1, 0 zero taps, nonzero there 0
+.delivery_area_1l it0: 20480/20480 bit-equal, max ulp 0, 12290 zero taps, nonzero there 0
+delivery_area_1l it1: 20480/20480 bit-equal, max ulp 0, 12291 zero taps, nonzero there 0
+delivery_area_1l it2: 20480/20480 bit-equal, max ulp 0, 12266 zero taps, nonzero there 0
+delivery_area_1l it3: 20479/20480 bit-equal, max ulp 1, 12148 zero taps, nonzero there 0
+delivery_area_1l it4: 20480/20480 bit-equal, max ulp 0, 12117 zero taps, nonzero there 0
+delivery_area_1l it5: 20480/20480 bit-equal, max ulp 0, 12069 zero taps, nonzero there 0
+delivery_area_1l it6: 20480/20480 bit-equal, max ulp 0, 12003 zero taps, nonzero there 0
+delivery_area_1l it7: 20480/20480 bit-equal, max ulp 0, 12086 zero taps, nonzero there 0
+delivery_area_2s it0: 20480/20480 bit-equal, max ulp 0, 12177 zero taps, nonzero there 0
+delivery_area_2s it1: 20480/20480 bit-equal, max ulp 0, 12227 zero taps, nonzero there 0
+delivery_area_2s it2: 20480/20480 bit-equal, max ulp 0, 12193 zero taps, nonzero there 0
+delivery_area_2s it3: 20480/20480 bit-equal, max ulp 0, 12195 zero taps, nonzero there 0
+delivery_area_2s it4: 20479/20480 bit-equal, max ulp 1, 12195 zero taps, nonzero there 0
+delivery_area_2s it5: 20480/20480 bit-equal, max ulp 0, 12195 zero taps, nonzero there 0
+delivery_area_2s it6: 20480/20480 bit-equal, max ulp 0, 12195 zero taps, nonzero there 0
+delivery_area_2s it7: 20480/20480 bit-equal, max ulp 0, 12195 zero taps, nonzero there 0
+.delivery_area_1l edges: 20218/20480 bit-equal, max ulp 1, 14158 zero taps, nonzero there 0
+delivery_area_2s edges: 20179/20480 bit-equal, max ulp 1, 13994 zero taps, nonzero there 0
+.delivery_area_1l it0 full grid: 12287610/12288000 bit-equal, max ulp 1, 7090935 zero taps, nonzero there 0
+delivery_area_1l it1 full grid: 12287819/12288000 bit-equal, max ulp 1, 7083375 zero taps, nonzero there 0
+delivery_area_1l it2 full grid: 12287825/12288000 bit-equal, max ulp 1, 7082790 zero taps, nonzero there 0
+delivery_area_1l it3 full grid: 12287880/12288000 bit-equal, max ulp 1, 7082396 zero taps, nonzero there 0
+delivery_area_1l it4 full grid: 12287872/12288000 bit-equal, max ulp 1, 7082343 zero taps, nonzero there 0
+delivery_area_1l it5 full grid: 12287875/12288000 bit-equal, max ulp 1, 7082458 zero taps, nonzero there 0
+delivery_area_1l it6 full grid: 12287814/12288000 bit-equal, max ulp 1, 7082825 zero taps, nonzero there 0
+delivery_area_1l it7 full grid: 12287840/12288000 bit-equal, max ulp 1, 7082706 zero taps, nonzero there 0
+delivery_area_2s it0 full grid: 12287861/12288000 bit-equal, max ulp 1, 7235552 zero taps, nonzero there 0
+delivery_area_2s it1 full grid: 12287827/12288000 bit-equal, max ulp 1, 7224472 zero taps, nonzero there 0
+delivery_area_2s it2 full grid: 12287843/12288000 bit-equal, max ulp 1, 7221901 zero taps, nonzero there 0
+delivery_area_2s it3 full grid: 12287820/12288000 bit-equal, max ulp 1, 7222060 zero taps, nonzero there 0
+delivery_area_2s it4 full grid: 12287850/12288000 bit-equal, max ulp 1, 7222307 zero taps, nonzero there 0
+delivery_area_2s it5 full grid: 12287862/12288000 bit-equal, max ulp 1, 7222969 zero taps, nonzero there 0
+delivery_area_2s it6 full grid: 12287849/12288000 bit-equal, max ulp 1, 7223008 zero taps, nonzero there 0
+delivery_area_2s it7 full grid: 12287848/12288000 bit-equal, max ulp 1, 7222776 zero taps, nonzero there 0
+.random [-10, 60]: 12287782/12288000 bit-equal, max ulp 1, 6886750 zero taps, nonzero there 0
+random [-10, 60]: 12287792/12288000 bit-equal, max ulp 1, 6903561 zero taps, nonzero there 0
+random [-10, 60]: 12287752/12288000 bit-equal, max ulp 1, 6844589 zero taps, nonzero there 0
+.delivery_area_1l it0: max abs error vs fp32 _tent, kernel 2.731e-02, grid_sample 5.903e-02
+delivery_area_1l it1: max abs error vs fp32 _tent, kernel 3.081e-02, grid_sample 5.722e-02
+delivery_area_1l it2: max abs error vs fp32 _tent, kernel 2.941e-02, grid_sample 6.040e-02
+delivery_area_1l it3: max abs error vs fp32 _tent, kernel 3.064e-02, grid_sample 6.354e-02
+delivery_area_1l it4: max abs error vs fp32 _tent, kernel 3.002e-02, grid_sample 5.812e-02
+delivery_area_1l it5: max abs error vs fp32 _tent, kernel 2.827e-02, grid_sample 6.155e-02
+delivery_area_1l it6: max abs error vs fp32 _tent, kernel 2.964e-02, grid_sample 5.473e-02
+delivery_area_1l it7: max abs error vs fp32 _tent, kernel 2.935e-02, grid_sample 5.744e-02
+delivery_area_1l: worst kernel 3.081e-02, worst grid_sample 6.354e-02
+delivery_area_2s it0: max abs error vs fp32 _tent, kernel 3.075e-02, grid_sample 6.455e-02
+delivery_area_2s it1: max abs error vs fp32 _tent, kernel 3.105e-02, grid_sample 5.390e-02
+delivery_area_2s it2: max abs error vs fp32 _tent, kernel 2.922e-02, grid_sample 6.366e-02
+delivery_area_2s it3: max abs error vs fp32 _tent, kernel 3.119e-02, grid_sample 5.500e-02
+delivery_area_2s it4: max abs error vs fp32 _tent, kernel 3.040e-02, grid_sample 5.310e-02
+delivery_area_2s it5: max abs error vs fp32 _tent, kernel 3.063e-02, grid_sample 5.258e-02
+delivery_area_2s it6: max abs error vs fp32 _tent, kernel 2.905e-02, grid_sample 6.653e-02
+delivery_area_2s it7: max abs error vs fp32 _tent, kernel 3.023e-02, grid_sample 6.017e-02
+delivery_area_2s: worst kernel 3.119e-02, worst grid_sample 6.653e-02
+.........
+44 passed in 17.30s

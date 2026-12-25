@@ -73,7 +73,7 @@ def main():
             dev.setdefault(f"{split}.{metric}", {})[profile] = row["device"]
     default = results["default_profile"]
     note = ("Thresholds are the pre-registered v2 bounds (docs/GATES_PREREG.md), K = 1.5 times the distance of the "
-            "WAVEFIVE CPU ref_bf16 from ref_fp32 plus the type floor, in the metric's own units; the same for both "
+            "test PC's CPU ref_bf16 from ref_fp32 plus the type floor, in the metric's own units; the same for both "
             "profiles (eval/v2/bounds.json, computed from the references alone). The bounds were committed after two "
             "development passes of the v2 runner on the device, which the committed run reproduces bit for bit "
             "(docs/GATES_DEVIATIONS.md). value_at_freeze "

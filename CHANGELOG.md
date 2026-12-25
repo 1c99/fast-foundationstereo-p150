@@ -6,6 +6,8 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 
 ## [Unreleased]
 
+- Docs wording only: the machine the numbers were measured on is now called "the test PC". No code, number or link changed.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added
@@ -21,7 +23,7 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 - The cost volume, the elementwise ops between the conv3d layers and the pixel shuffle of the transposed conv3d are
   three custom `ttnn.generic_op` kernels (`code/tt_ffs/tt/{volume_kernel,rm_eltwise,phase_shuffle}.py`), and the
   full-resolution conv3d layers use 8x8x16 output blocks. Traced forward 183.0 -> 135.2 ms (`accurate`) and 181.8 ->
-  134.2 ms (`fast`) in an alternating A/B on the WAVEFIVE p150a
+  134.2 ms (`fast`) in an alternating A/B on the test PC's p150a
   (`packaging/evidence/p150/wavefive-r7-9700x/round2-2026-12-22/`).
 - The output does not change: every stage tap of two gate scenes is bit-identical to 0.2.0 in both profiles, and the
   accuracy check v2, run again on this code, gives the same 68 rows. The port verdict stays FAIL and every negative
@@ -44,7 +46,7 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 - The refinement loop's geometry and correlation lookup is one custom `ttnn.generic_op`
   (`code/tt_ffs/tt/lookup_kernel.py`, kernels `code/tt_ffs/tt/kernels/lookup_{reader,compute,writer}.cpp`) instead of
   four `grid_sample` calls and 19 glue ops per iteration, and `geo_init` lays its sources out one page per pixel.
-  Traced forward 242.1 -> 183.0 ms (`accurate`) and 240.9 -> 181.8 ms (`fast`) in an alternating A/B on the WAVEFIVE
+  Traced forward 242.1 -> 183.0 ms (`accurate`) and 240.9 -> 181.8 ms (`fast`) in an alternating A/B on the test PC's
   p150a (`packaging/evidence/p150/wavefive-r7-9700x/kernel/`).
 - The output is not bit-identical to the previous code, so the whole accuracy check v2 ran again on this code
   (`packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2-fused-lookup/results.json`): every one of the 68 rows keeps
@@ -53,7 +55,7 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
   (`cleanroom-v2/`).
 - The README speed table, the model card and `docs/PERFORMANCE.md` read the kernel's measurements (`bench.json`,
   `kernel/speed_ab.json`, `kernel/kernel_time.json`) and the served smoke tests run on this code.
-- CI installs `torch==2.11.0` and `torchvision==0.26.0` (CPU wheels), the versions of the WAVEFIVE reference
+- CI installs `torch==2.11.0` and `torchvision==0.26.0` (CPU wheels), the versions of the test PC's reference
   environment and tt-metal `18b718f8`, instead of the newest wheels.
 
 ## [0.1.2] - 2026-12-18
@@ -84,7 +86,7 @@ All notable changes to fast-foundationstereo-p150 are listed here. The format fo
 - First public release of C-Fast-FoundationStereo on Tenstorrent p150a: the `bp2` checkpoint of
   `nvidia/c-fast-foundationstereo` with every stage in TTNN, the forward captured as one metal trace, the `accurate`
   and `fast` profiles, an fp32 CPU backend, a FastAPI server and a synthetic sample pair.
-- Accuracy check v2 results from the WAVEFIVE p150a: the pre-registered noise-envelope rule
+- Accuracy check v2 results from the test PC's p150a: the pre-registered noise-envelope rule
   (`docs/GATES_PREREG.md`) against NVIDIA TAO fp32 and bf16 CPU references, every row with its numbers in
   [docs/ACCURACY.md](docs/ACCURACY.md). The port verdict is FAIL. The first complete run is the verdict and is not
   re-scored.

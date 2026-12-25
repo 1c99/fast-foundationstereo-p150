@@ -1,6 +1,6 @@
 # C-Fast-FoundationStereo on Tenstorrent p150a: performance
 
-Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`).
+Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`).
 Each cell is read from the evidence file named under its table.
 
 The whole forward is one metal trace. On every gate-split scene the traced disparity equals the untraced one bit for bit, in both profiles (`trace_check` in `bench.json`). The host decodes, crops and normalises the images and reads the disparity back; every network stage runs on the device.

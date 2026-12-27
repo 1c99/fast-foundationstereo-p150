@@ -2,7 +2,7 @@
 
 `FastFoundationStereo` loads on first access, so importing the package (and the server app) imports no torch."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 PACKAGE_REPO = "1c99/fast-foundationstereo-p150"
 
 __all__ = ["FastFoundationStereo", "PACKAGE_REPO", "__version__"]

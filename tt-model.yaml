@@ -66,14 +66,14 @@ serve:
 
 serve_profiles:
   - name: fast
-    description: "bf16 weights; backbone and cost-filtering convs and matmuls at HiFi2 with fp32 accumulation; refinement, lookup, soft-argmin and the running disparity as in accurate"
+    description: "default; bf16 activations and weights, every conv and matmul at HiFi4 with fp32 accumulation (the backbone and cost filtering were at HiFi2 up to release 0.3.0); GWC normalisation, soft-argmin, lookup grids and the running disparity in fp32"
     env:
       FFS_PROFILE: fast
   - name: accurate
-    description: "bf16 weights, every conv and matmul at HiFi4 with fp32 accumulation; GWC normalisation, soft-argmin, lookup grids and the running disparity in fp32"
+    description: "slower, higher precision; split precision in the backbone, cost volume, cost filtering and classifier (fp32 activations, each conv and matmul on the bf16 halves of activations and weights); bf16 context convs and refinement; every conv and matmul at HiFi4 with fp32 accumulation; GWC normalisation, soft-argmin, lookup grids and the running disparity in fp32"
     env:
       FFS_PROFILE: accurate
-default_profile: accurate
+default_profile: fast
 
 # Build-time assertions, run inside the finished image without a device or weights.
 verify:
@@ -132,7 +132,7 @@ card:
     Response for the shipped synthetic pair (the disparity image shortened):
 
     ```json
-    {"model": "fast-foundationstereo-p150", "backend": "tt", "profile": "accurate",
+    {"model": "fast-foundationstereo-p150", "backend": "tt", "profile": "fast",
      "image": {"height": 480, "width": 640}, "window": {"y0": 0, "x0": 0, "height": 480, "width": 640},
      "disparity_stats": {"min": "...", "max": "...", "mean": "...", "median": "..."},
      "disparity_png16": "<base64 16-bit PNG>", "disparity_scale": 64,
@@ -152,16 +152,40 @@ card:
       fails or returns a non-finite value.
     - A Python API with the same outputs (`tt_ffs.FastFoundationStereo`) is described in [`code/PYTHON.md`](code/PYTHON.md).
   performance: |
-    Accuracy check v2 on the test PC's p150a, scored 2026-12-15: port verdict FAIL; `accurate` 27 PASS, 1 FAIL; `fast` 7 PASS, 21 FAIL. It measures agreement with the same model in fp32 on a CPU, not clinical accuracy. Every row with its numbers: https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md
+    **Accuracy check v2 on record: FAIL** (2026-12-15, with the settings of that date: port verdict FAIL;
+    `accurate` 27 PASS, 1 FAIL; `fast` 7 PASS, 21 FAIL).
+
+    **The default profile is `fast` (HiFi4), and it fails one v2 row**: `fast/heldout/disp_pcc`, device 0.99987884 against
+    bf16 CPU 0.99993515, bound 0.00010727 on the distance from 1 (run of 2026-12-27, whose verdict is FAIL as well).
 
     ### Speed on a p150
 
     Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Each number is read from the evidence at https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x, and https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/PERFORMANCE.md has every speed row and how it was measured.
 
-    - Traced forward on the device, 480 x 640 pair, 8 iterations (p50, N=20): 134.2 ms (`fast`), 135.3 ms (`accurate`)
-    - Same, release 0.2.0 (alternating A/B, median of 6 runs of N=20): 181.8 ms (`fast`), 183.0 ms (`accurate`)
-    - Python `predict`: crop and normalise, upload, trace replay, read-back (p50, N=20): 152.4 ms (`fast`), 153.2 ms (`accurate`)
-    - Served `POST /predict` of the synthetic pair, request total (N=1): 209 ms (`fast`), 215 ms (`accurate`)
+    - Traced forward on the device, 480 x 640 pair, 8 iterations (median of 4 runs of N=20, 2026-12-27): 135.31 ms (`fast`), 331.85 ms (`accurate`)
+    - Same runs, Python `predict` end to end (crop, normalise, upload, trace replay, read-back): 152.27 ms (`fast`), 347.82 ms (`accurate`)
+
+    Rows of the run of 2026-12-27 and of the fresh check, kept apart:
+
+    - Seen scenes (the 18 ETH3D two-view training scenes, v2 gate and held-out splits): `fast` 27 of 28 rows PASS,
+      `accurate` 28 of 28.
+    - Fresh check of 2026-12-26 (14 ETH3D two-view test scenes not used before; no public ground truth): `fast` 28 of
+      28 rows PASS, `accurate` 28 of 28. It was pre-registered and frozen before the scenes were downloaded;
+      the pre-registration holds a per-scene figure and is not in this release
+      ([result](https://github.com/1c99/fast-foundationstereo-p150/blob/v0.4.0/packaging/evidence/p150/wavefive-r7-9700x/prereg-fast-fresh-2026-12-26/results.json)).
+    - Known limit of `fast`: on one held-out scene of the fresh check's second split it still shows a local disparity
+      error; that split passes only because the bf16 CPU reference is itself far from fp32 there, which widens the bound.
+
+    **Against release 0.3.0:** the default's precision is unchanged. `fast` now has the settings that 0.3.0 called
+    `accurate`, its default, and its 28 row values on the seen scenes are equal to those of 0.3.0's rerun of the check.
+    Its traced median is 135.31 ms; 0.3.0 published 135.3 ms for these settings (separate runs).
+
+    > **Upgrading from 0.3.0: `FFS_PROFILE=accurate` is now slower.** A script that sets it gets the new
+    > split-precision `accurate`. Use `FFS_PROFILE=fast` for the old speed. The HiFi2 setting that 0.3.0 called
+    > `fast` no longer exists. The new `accurate` profile is more precise and about 2.5 times slower (331.85 ms
+    > against 135.31 ms device time, test PC, quiet run 2026-12-27).
+
+    It measures agreement with the same model in fp32 on a CPU, not clinical accuracy. Every row with its numbers: https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md
   limitations: |
     - Research use only. Not a medical device, not for diagnosis, and not for any clinical decision.
     - Not for driving, navigation or any other safety-relevant use.

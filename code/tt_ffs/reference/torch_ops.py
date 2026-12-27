@@ -67,6 +67,9 @@ class TorchOps:
     def untokens(self, t, shape):
         return t.reshape(shape)
 
+    def context_input(self, x):
+        return x
+
     def add_const(self, x, c: torch.Tensor):
         return x + c.to(x.dtype)
 

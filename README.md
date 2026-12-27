@@ -13,19 +13,43 @@ NVIDIA's C-Fast-FoundationStereo stereo disparity network running on one Tenstor
 
 - Takes a rectified stereo pair (left and right image of the same size) and returns the disparity of the left view in pixels, and depth when the focal length and baseline are given.
 - Runs at 480 x 640 with a 192-pixel maximum disparity and 8 refinement iterations, the settings of NVIDIA TAO's production spec for this checkpoint. A larger pair is centre-cropped, a smaller one edge-padded.
-- Runs the TTNN port on the p150a (`tt`, the whole forward as one metal trace) or the fp32 reference on any CPU (`cpu_fp32`), in two precision profiles: `accurate` (HiFi4, the default) and `fast` (HiFi2 in the backbone and cost filtering).
+- Runs the TTNN port on the p150a (`tt`, the whole forward as one metal trace) or the fp32 reference on any CPU (`cpu_fp32`), in two precision profiles: `fast` (the default; bf16, HiFi4) and `accurate` (slower; fp32 activations in the front).
 - Serves `POST /predict`, `GET /health` and `GET /info` with FastAPI.
 
 ## Results on Tenstorrent p150a
 
+**Accuracy check v2 on record: FAIL** (2026-12-15, with the settings of that date: port verdict FAIL;
+`accurate` 27 PASS, 1 FAIL; `fast` 7 PASS, 21 FAIL).
+
+**The default profile is `fast` (HiFi4), and it fails one v2 row**: `fast/heldout/disp_pcc`, device 0.99987884 against
+bf16 CPU 0.99993515, bound 0.00010727 on the distance from 1 (run of 2026-12-27, whose verdict is FAIL as well).
+
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
-| Traced forward on the device, 480 x 640 pair, 8 iterations (p50, N=20) | 134.2 | 135.3 | ms |
-| Same, release 0.2.0 (alternating A/B, median of 6 runs of N=20) | 181.8 | 183.0 | ms |
-| Python `predict`: crop and normalise, upload, trace replay, read-back (p50, N=20) | 152.4 | 153.2 | ms |
-| Served `POST /predict` of the synthetic pair, request total (N=1) | 209 | 215 | ms |
+| Traced forward on the device, 480 x 640 pair, 8 iterations (median of 4 runs of N=20, 2026-12-27) | 135.31 | 331.85 | ms |
+| Same runs, Python `predict` end to end (crop, normalise, upload, trace replay, read-back) | 152.27 | 347.82 | ms |
 
-Source: [`bench.json`](packaging/evidence/p150/wavefive-r7-9700x/bench.json), [`round2-2026-12-22/ab_rr.json`](packaging/evidence/p150/wavefive-r7-9700x/round2-2026-12-22/ab_rr.json), [`smoke.tt.accurate.json`](packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.accurate.json), [`smoke.tt.fast.json`](packaging/evidence/p150/wavefive-r7-9700x/smoke.tt.fast.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
+Source: [`quiet-2026-12-27/run.json`](packaging/evidence/p150/wavefive-r7-9700x/quiet-2026-12-27/run.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
+
+Rows of the run of 2026-12-27 and of the fresh check, kept apart:
+
+- Seen scenes (the 18 ETH3D two-view training scenes, v2 gate and held-out splits): `fast` 27 of 28 rows PASS,
+  `accurate` 28 of 28.
+- Fresh check of 2026-12-26 (14 ETH3D two-view test scenes not used before; no public ground truth): `fast` 28 of
+  28 rows PASS, `accurate` 28 of 28. It was pre-registered and frozen before the scenes were downloaded;
+  the pre-registration holds a per-scene figure and is not in this release
+  ([result](https://github.com/1c99/fast-foundationstereo-p150/blob/v0.4.0/packaging/evidence/p150/wavefive-r7-9700x/prereg-fast-fresh-2026-12-26/results.json)).
+- Known limit of `fast`: on one held-out scene of the fresh check's second split it still shows a local disparity
+  error; that split passes only because the bf16 CPU reference is itself far from fp32 there, which widens the bound.
+
+**Against release 0.3.0:** the default's precision is unchanged. `fast` now has the settings that 0.3.0 called
+`accurate`, its default, and its 28 row values on the seen scenes are equal to those of 0.3.0's rerun of the check.
+Its traced median is 135.31 ms; 0.3.0 published 135.3 ms for these settings (separate runs).
+
+> **Upgrading from 0.3.0: `FFS_PROFILE=accurate` is now slower.** A script that sets it gets the new
+> split-precision `accurate`. Use `FFS_PROFILE=fast` for the old speed. The HiFi2 setting that 0.3.0 called
+> `fast` no longer exists. The new `accurate` profile is more precise and about 2.5 times slower (331.85 ms
+> against 135.31 ms device time, test PC, quiet run 2026-12-27).
 
 Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Status: **Runs on p150a** (it runs; accuracy is in [Accuracy](#accuracy)).
 
@@ -57,7 +81,7 @@ print(m.predict(left, right).disparity.shape)   # (H, W) disparity of the left v
 **Serve.**
 
 ```bash
-FFS_BACKEND=tt FFS_PROFILE=accurate python -m uvicorn --port 20000 tt_ffs.server.app:app
+FFS_BACKEND=tt FFS_PROFILE=fast python -m uvicorn --port 20000 tt_ffs.server.app:app
 ```
 
 More: [PYTHON.md](PYTHON.md) (Python API), [SERVING.md](SERVING.md) (HTTP server).
@@ -74,7 +98,7 @@ The p150a computes in lower precision than an fp32 CPU, so its answer differs a 
 | `accurate` | 28 | 27 | 1 | 0 | 0 | 0 |
 | `fast` | 28 | 7 | 21 | 0 | 0 | 0 |
 
-Port verdict: **FAIL** (one failed row makes the port FAIL). Scored on 2026-12-15 on the test PC's p150a, code at `96a41cc`. This committed run is the verdict and is not re-scored. Two earlier development passes of the same runner are disclosed in `docs/GATES_DEVIATIONS.md`.
+Port verdict: **FAIL** (one failed row makes the port FAIL). Scored on 2026-12-15 on the test PC's p150a, code at `96a41cc`. This committed run is the verdict and is not re-scored. Two earlier development passes of the same runner are disclosed in `docs/GATES_DEVIATIONS.md`. Its profile names are those of its date: its `accurate` has the settings that `fast` has now, and its `fast` ran at HiFi2, which no profile does now.
 
 Rows that did not pass:
 
@@ -101,7 +125,7 @@ Rows that did not pass:
 - `fast`, heldout, disp_pcc: device vs fp32 0.999814, d_device 0.0001857 > bound 0.0001073 (e_ref 6.485e-05): **FAIL**, outside the bf16 envelope; `accurate` misses this row too.
 - `fast`, heldout, disp_nrmse: device vs fp32 0.0193065, d_device 0.01931 > bound 0.01915 (e_ref 0.01143): **FAIL**, outside the bf16 envelope.
 
-`accurate` misses one row: the held-out full-resolution disparity PCC. The other held-out rows of the same output (NRMSE, 1 px and 3 px agreement) pass. The cause is not established, and the verdict stays FAIL.
+In that run `accurate`, with the settings that `fast` has now, misses one row: the held-out full-resolution disparity PCC. A later diagnosis traced it to bf16 precision in the front, which today's `accurate` changes. The verdict stays FAIL.
 
 The speed numbers above come from separate runs, not from this check. Commit hashes on this page (for example `96a41cc`) are from the development history, which is not public, so they cannot be looked up in this repository. `results.tt-med.json` records the commit of the run, and `build_info.json` records the sha256 of the `code/` folder this release ships.
 
@@ -132,11 +156,11 @@ Cite the upstream release: NVIDIA, [C-Fast-FoundationStereo](https://huggingface
   [NVIDIA Open Model Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/)
   ([model card](https://huggingface.co/nvidia/c-fast-foundationstereo)). Your use of the weights is governed by those
   terms.
-- **Download.** Log in with your own Hugging Face account, accept any terms shown on the model page, then download:
+- **Download.** The upstream repository is public and not gated (checked 2026-12-24), so no Hugging Face login or token
+  is needed. The code downloads the file itself on first use. To fetch it in advance:
 
   ```bash
-  pip install -U "huggingface_hub[cli]"
-  hf auth login          # your own Hugging Face token
+  pip install -U huggingface_hub
   hf download nvidia/c-fast-foundationstereo model_best_bp2_serialize.pth --revision c71bfc0e017e140d41453d7da632cd5dd6208171
   ```
 

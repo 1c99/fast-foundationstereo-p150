@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tt_ffs.reference.torch_ops import TorchOps  # noqa: E402
 from tt_ffs.metrics import pcc  # noqa: E402
+from tt_ffs.tt.profiles import DEFAULT_PROFILE  # noqa: E402
 
 g = torch.Generator().manual_seed(0)
 
@@ -102,7 +103,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("only", nargs="*")
     ap.add_argument("--json")
-    ap.add_argument("--profile", default="accurate")
+    ap.add_argument("--profile", default=DEFAULT_PROFILE)
     a = ap.parse_args()
     import ttnn
 

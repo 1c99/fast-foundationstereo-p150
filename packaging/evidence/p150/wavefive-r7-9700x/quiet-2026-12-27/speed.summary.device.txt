@@ -1,0 +1,6 @@
+# device lines only; every line copied unchanged from the original
+# source: speed.summary.txt, sha256 ff98fb280151c41c03c4090030463b1e06599f8cc6ca1b6b62179ea94654e694
+fast     old: device_ms 134.21  end_to_end_ms 151.26  trace==eager True  (median of 4 runs, N=20 each)
+fast     new: device_ms 135.31  end_to_end_ms 152.27  trace==eager True  (median of 4 runs, N=20 each)
+accurate old: device_ms 331.84  end_to_end_ms 347.87  trace==eager True  (median of 4 runs, N=20 each)
+accurate new: device_ms 331.85  end_to_end_ms 347.82  trace==eager True  (median of 4 runs, N=20 each)

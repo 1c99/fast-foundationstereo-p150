@@ -24,12 +24,13 @@ from tt_ffs.host.preprocess import prepare  # noqa: E402
 from tt_ffs.reference.torch_ops import TorchOps  # noqa: E402
 from tt_ffs.metrics import pcc  # noqa: E402
 from tt_ffs.model import FFSNetwork, Taps  # noqa: E402
+from tt_ffs.tt.profiles import DEFAULT_PROFILE  # noqa: E402
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scenes", nargs="*", default=[eth3d.SPLITS["gate"][0]])
-    ap.add_argument("--profile", default="accurate")
+    ap.add_argument("--profile", default=DEFAULT_PROFILE)
     ap.add_argument("--json")
     a = ap.parse_args()
     import ttnn

@@ -35,3 +35,20 @@ def test_cpu_backend_on_shipped_sample_matches_reference():
     d = m.predict(left, right).disparity
     grid = d.reshape(30, 16, 40, 16).mean(axis=(1, 3))
     assert np.abs(grid - np.asarray(ref["disparity_grid_16x16_mean"])).max() < 1e-3
+
+
+def test_default_profile_is_fast(monkeypatch):
+    """`fast` is the release default wherever the code reads one (profile table, API fallback)."""
+    import inspect
+
+    from tt_ffs.tt.profiles import DEFAULT_PROFILE, PROFILES
+
+    assert DEFAULT_PROFILE == "fast"
+    assert PROFILES["fast"].front == "bf16" and PROFILES["accurate"].front == "split"
+    seen = []
+    monkeypatch.delenv("FFS_PROFILE", raising=False)
+    monkeypatch.setattr(FastFoundationStereo, "__init__", lambda self, sd, backend, profile, **kw: seen.append(profile))
+    monkeypatch.setattr("tt_ffs.weights.load_state_dict", lambda path: {})
+    FastFoundationStereo.from_pretrained(backend="cpu_fp32", weights_path="unused")
+    assert seen == ["fast"]
+    assert "DEFAULT_PROFILE" in inspect.getsource(FastFoundationStereo.from_pretrained)

@@ -5,7 +5,21 @@ Each cell is read from the evidence file named under its table.
 
 The whole forward is one metal trace. On every gate-split scene the traced disparity equals the untraced one bit for bit, in both profiles (`trace_check` in `bench.json`). The host decodes, crops and normalises the images and reads the disparity back; every network stage runs on the device.
 
-## Traced forward and Python call
+## This release, run of 2026-12-27
+
+Quiet host, 4 runs of N=20 per profile, alternating with the unreleased development code of the last row (`quiet-2026-12-27/`). Device backend only; the traced output equals the eager one.
+
+| measurement | fast | accurate | unit |
+| --- | --- | --- | --- |
+| Traced forward on the device (p50) | 135.31 | 331.85 | ms |
+| Python `predict` end to end (p50) | 152.27 | 347.82 | ms |
+| Traced forward, the unreleased development code just before this release's change (its `accurate` was already the split-precision profile; its `fast` ran at HiFi2) | 134.21 | 331.84 | ms |
+
+Source: [`quiet-2026-12-27/run.json`](../packaging/evidence/p150/wavefive-r7-9700x/quiet-2026-12-27/run.json) in [`packaging/evidence/p150/wavefive-r7-9700x/`](https://github.com/1c99/fast-foundationstereo-p150/tree/main/packaging/evidence/p150/wavefive-r7-9700x/).
+
+## Release 0.3.0, 2026-12-22
+
+Columns are the profile names of that date: `fast` ran at HiFi2 (no profile does now) and `accurate` with the bf16 front (the settings `fast` has now).
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
@@ -18,7 +32,7 @@ Source: [`bench.json`](../packaging/evidence/p150/wavefive-r7-9700x/bench.json) 
 
 ## The speed-up of 2026-12-18
 
-Two data-movement fixes found with a device op profile (`code/scripts/profile_ops.py`): the trilinear x4 matmuls fold their batch axis into the rows, and the lookup grids are untilized before their reshape. Every v2 device output is bit-identical before and after, and no accuracy verdict changed (`speed/README.md`).
+Columns are the profile names of that date: `fast` ran at HiFi2 (no profile does now) and `accurate` with the bf16 front (the settings `fast` has now). Two data-movement fixes found with a device op profile (`code/scripts/profile_ops.py`): the trilinear x4 matmuls fold their batch axis into the rows, and the lookup grids are untilized before their reshape. Every v2 device output is bit-identical before and after, and no accuracy verdict changed (`speed/README.md`).
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
@@ -29,7 +43,7 @@ Source: [`speed/speed_ab.json`](../packaging/evidence/p150/wavefive-r7-9700x/spe
 
 ## The fused geo-lookup kernel of 2026-12-19
 
-The refinement loop's lookup (per iteration four `grid_sample` calls, the grid arithmetic, layout changes and a concat) is one custom `ttnn.generic_op` (`code/tt_ffs/tt/lookup_kernel.py`). Its output is within 1 bf16 ulp of an fp32 oracle and closer to the fp32 reference than `grid_sample` was. The output is not bit-identical to the previous code, so every gate was rerun: no v2 verdict changed, the negative controls still fail, the frozen e2e gates hold, trace == eager (`kernel/README.md`, `cleanroom-v2-fused-lookup/results.json`).
+Columns are the profile names of that date: `fast` ran at HiFi2 (no profile does now) and `accurate` with the bf16 front (the settings `fast` has now). The refinement loop's lookup (per iteration four `grid_sample` calls, the grid arithmetic, layout changes and a concat) is one custom `ttnn.generic_op` (`code/tt_ffs/tt/lookup_kernel.py`). Its output is within 1 bf16 ulp of an fp32 oracle and closer to the fp32 reference than `grid_sample` was. The output is not bit-identical to the previous code, so every gate was rerun: no v2 verdict changed, the negative controls still fail, the frozen e2e gates hold, trace == eager (`kernel/README.md`, `cleanroom-v2-fused-lookup/results.json`).
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
@@ -41,7 +55,7 @@ Source: [`kernel/kernel_time.json`](../packaging/evidence/p150/wavefive-r7-9700x
 
 ## The three kernels and conv3d blocks of 2026-12-22
 
-The cost volume, the elementwise ops between the conv3d layers and the pixel shuffle of the transposed conv3d are three more custom `ttnn.generic_op` kernels (`code/tt_ffs/tt/{volume_kernel,rm_eltwise,phase_shuffle}.py`), and the full-resolution conv3d layers use 8x8x16 output blocks. Every stage tap of two gate scenes is bit-identical to the previous code in both profiles, and all 68 accuracy check v2 rows are unchanged (`round2-2026-12-22/README.md`).
+Columns are the profile names of that date: `fast` ran at HiFi2 (no profile does now) and `accurate` with the bf16 front (the settings `fast` has now). The cost volume, the elementwise ops between the conv3d layers and the pixel shuffle of the transposed conv3d are three more custom `ttnn.generic_op` kernels (`code/tt_ffs/tt/{volume_kernel,rm_eltwise,phase_shuffle}.py`), and the full-resolution conv3d layers use 8x8x16 output blocks. Every stage tap of two gate scenes is bit-identical to the previous code in both profiles, and all 68 accuracy check v2 rows are unchanged (`round2-2026-12-22/README.md`).
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
@@ -54,7 +68,7 @@ Source: [`round2-2026-12-22/ab_rr.json`](../packaging/evidence/p150/wavefive-r7-
 
 ## Served request
 
-One `POST /predict` of the shipped synthetic pair (base64 PNGs in JSON, a 16-bit disparity PNG out) by the served smoke test, uvicorn on the same host.
+Columns are the profile names of that date: `fast` ran at HiFi2 (no profile does now) and `accurate` with the bf16 front (the settings `fast` has now). One `POST /predict` of the shipped synthetic pair (base64 PNGs in JSON, a 16-bit disparity PNG out) by the served smoke test, uvicorn on the same host.
 
 | measurement | fast | accurate | unit |
 | --- | --- | --- | --- |
@@ -66,5 +80,5 @@ Source: [`smoke.tt.accurate.json`](../packaging/evidence/p150/wavefive-r7-9700x/
 
 ## Notes
 
-- The two profiles differ only in math fidelity and run at the same speed within about 1 %: on the p150a math is not what limits this network. `round2-2026-12-22/profile.stages.json` breaks the device kernel time down by op and model stage; data-movement ops are 40 % of it.
+- In the measurements of 2026-12-22 and before, the two profiles differed only in math fidelity and ran at about the same speed. Now `accurate` runs its front in split precision and is slower. `round2-2026-12-22/profile.stages.json` breaks the device kernel time of the settings `fast` has now down by op and model stage; data-movement ops are 40 % of it.
 - No GPU was measured. The `cpu_fp32` backend is the accuracy reference, not a speed baseline.

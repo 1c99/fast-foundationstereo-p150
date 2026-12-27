@@ -1,6 +1,6 @@
 """`FastFoundationStereo`: a rectified stereo pair in, disparity (and optionally depth) out.
 
-    m = FastFoundationStereo.from_pretrained(backend="tt", profile="accurate")   # or backend="cpu_fp32"
+    m = FastFoundationStereo.from_pretrained(backend="tt", profile="fast")   # or backend="cpu_fp32"
     out = m.predict(left_rgb_u8, right_rgb_u8)      # out.disparity: float32 [h, w] in pixels of the input
     m.close()
 
@@ -20,6 +20,7 @@ import numpy as np
 
 from .config import DEFAULT, WEIGHTS_REVISION
 from .host.preprocess import prepare
+from .tt.profiles import DEFAULT_PROFILE
 
 BACKENDS = ("tt", "cpu_fp32")
 
@@ -80,7 +81,7 @@ class FastFoundationStereo:
         from . import weights
 
         backend = backend or os.environ.get("FFS_BACKEND", "tt")
-        profile = profile or os.environ.get("FFS_PROFILE", "accurate")
+        profile = profile or os.environ.get("FFS_PROFILE", DEFAULT_PROFILE)
         weights_path = weights_path or os.environ.get("FFS_WEIGHTS_PATH")
         path = Path(weights_path) if weights_path else weights.fetch(revision or os.environ.get(
             "TT_MODEL_WEIGHTS_REVISION") or os.environ.get("TT_WEIGHTS_REVISION") or WEIGHTS_REVISION)

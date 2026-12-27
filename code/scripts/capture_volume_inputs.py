@@ -9,6 +9,7 @@ For each profile (accurate, fast) and the first gate scenes, runs the forward up
 """
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import torch
@@ -31,6 +32,7 @@ def main():
     from tt_ffs.model import FFSNetwork
     from tt_ffs.tt.device import open_device
     from tt_ffs.tt.ops import TTOps
+    from tt_ffs.tt.profiles import PROFILES
 
     out = Path(sys.argv[1])
     n_scenes = int(sys.argv[2]) if len(sys.argv) > 2 else 2
@@ -39,7 +41,8 @@ def main():
     raw = lambda x: ttnn.to_torch(x.t).reshape(-1, x.t.shape[-1])[:, :x.c].reshape(x.shape).to(torch.bfloat16)
     with open_device() as dev:
         for profile in ("accurate", "fast"):
-            ops = TTOps(dev, profile)
+            # the fused kernel serves the bf16 front: capture that front's inputs in both profiles
+            ops = TTOps(dev, replace(PROFILES[profile], front="bf16"))
             net = FFSNetwork(sd, ops, DEFAULT)
             for name in eth3d.SPLITS["gate"][:n_scenes]:
                 sc = eth3d.load(name)

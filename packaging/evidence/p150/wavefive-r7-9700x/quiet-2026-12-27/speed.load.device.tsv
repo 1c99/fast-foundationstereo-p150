@@ -1,0 +1,10 @@
+# device lines only; every line copied unchanged from the original
+# source: speed.load.tsv, sha256 c47553d14566dab4e2619d40037a5874fbb70cf592f044cbfdcc710017496c4b
+2026-12-27T16:17:48+0900	old	round 1	load1 1.08	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=0
+2026-12-27T16:18:26+0900	new	round 1	load1 1.49	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=0
+2026-12-27T16:19:33+0900	new	round 2	load1 1.45	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=30
+2026-12-27T16:20:26+0900	old	round 2	load1 1.48	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=15
+2026-12-27T16:21:48+0900	old	round 3	load1 1.43	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=45
+2026-12-27T16:22:56+0900	new	round 3	load1 1.41	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=30
+2026-12-27T16:24:18+0900	new	round 4	load1 1.39	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=45
+2026-12-27T16:25:26+0900	old	round 4	load1 1.40	rc=0	ram_lock=0	world_bf16=inactive	quiet=yes waited=30

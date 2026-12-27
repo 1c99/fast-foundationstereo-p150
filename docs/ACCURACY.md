@@ -1,8 +1,13 @@
 # C-Fast-FoundationStereo on Tenstorrent p150a: accuracy
 
-Port verdict: **FAIL**. `accurate`: 27 PASS, 1 FAIL; `fast`: 7 PASS, 21 FAIL. This committed run is the verdict and is not re-scored. Two earlier development passes of the same runner are disclosed in `docs/GATES_DEVIATIONS.md`.
+Port verdict: **FAIL**. `accurate`: 27 PASS, 1 FAIL; `fast`: 7 PASS, 21 FAIL. This committed run is the verdict and is not re-scored. Two earlier development passes of the same runner are disclosed in `docs/GATES_DEVIATIONS.md`. Its profile names are those of its date: its `accurate` has the settings that `fast` has now, and its `fast` ran at HiFi2, which no profile does now.
 
 Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5, tt-metal v0.81.0-rc1 `18b718f8`). Scored 2026-12-15, port code at `96a41cc`.
+
+**The default profile is now `fast` (HiFi4), and it fails one v2 row**: `fast/heldout/disp_pcc`, device 0.99987884
+against bf16 CPU 0.99993515, bound 0.00010727 on the distance from 1 ([score log](https://github.com/1c99/fast-foundationstereo-p150/blob/v0.4.0/packaging/evidence/p150/wavefive-r7-9700x/quiet-2026-12-27/v2.score.log)
+of the run of 2026-12-27, whose verdict is FAIL as well). Separately, a fresh check of 2026-12-26 on scenes not
+used before passes ([result](https://github.com/1c99/fast-foundationstereo-p150/blob/v0.4.0/packaging/evidence/p150/wavefive-r7-9700x/prereg-fast-fresh-2026-12-26/results.json)); it does not change this verdict.
 
 ## How the check works
 
@@ -25,7 +30,7 @@ Every reference was recomputed from scratch on the test PC, which is why the evi
 - Metrics by type: similarity: `feat_x4_pcc`, `feat_x8_pcc`, `feat_x16_pcc`, `feat_x32_pcc`, `volume_pcc`, `logits_pcc`, `init_disp_pcc`, `disp_q_it1_pcc`, `disp_q_it4_pcc`, `disp_q_it8_pcc`, `disp_pcc`; relative_error: `disp_nrmse`; agreement: `disp_1px_agreement`, `disp_3px_agreement`. Each name says what is compared with fp32 (`cosine`, `pcc`: similarity, 1 is identical; `dice`, `agreement`: overlap, 1 is identical; `err`, `delta`, `nrmse`, `mm`, `deg`: an error, 0 is identical).
 - Commit hashes on this page (for example `96a41cc`) are from the development history, which is not public, so they cannot be looked up in this repository. `results.tt-med.json` records the commit of the run, and `build_info.json` records the sha256 of the `code/` folder this release ships.
 
-`accurate` misses one row: the held-out full-resolution disparity PCC. The other held-out rows of the same output (NRMSE, 1 px and 3 px agreement) pass. The cause is not established, and the verdict stays FAIL.
+In that run `accurate`, with the settings that `fast` has now, misses one row: the held-out full-resolution disparity PCC. A later diagnosis traced it to bf16 precision in the front, which today's `accurate` changes. The verdict stays FAIL.
 
 ## `accurate` profile
 
@@ -99,14 +104,15 @@ Every reference was recomputed from scratch on the test PC, which is why the evi
 
 ## Disclosures
 
-- `fast` differs from `accurate` only in math fidelity (HiFi2 against HiFi4 in the backbone and the cost filtering); both use bf16 weights. There is no separate envelope for `fast`, so its rows outside the bf16 envelope are FAILs.
+- In the recorded run, `fast` differed from `accurate` only in math fidelity (HiFi2 against HiFi4 in the backbone and the cost filtering); both used bf16 weights. There is no separate envelope for `fast`, so its rows outside the bf16 envelope are FAILs.
 - All three negative controls (left and right images swapped, the correlation shift off by one pixel, feature normalisation off) fail the full-resolution rows as required (`controls` in `results.json`).
 - The rows were computed on ETH3D two-view training scenes. The ETH3D images, their ground truth, the per-scene crop windows and every error against the ETH3D ground truth are not in this release, because the ETH3D licence is not confirmed for redistribution. Only the agreement of the p150a with the fp32 reference ships.
 - Two deviations from the pre-registration are disclosed in [GATES_DEVIATIONS.md](GATES_DEVIATIONS.md): the per-layer bf16 cast of the bf16 reference, and that the bounds were committed after two development passes of the v2 runner, whose device outputs the committed run reproduces bit for bit. Neither changes a verdict.
 - The code changed after the run: two data-movement speed fixes. Their A/B record compares every device output and every verdict of the run before and after the fixes (`speed/speed_ab.json` and `speed/README.md` under `packaging/evidence/p150/wavefive-r7-9700x/`).
 - The code changed again after the run: the fused geo-lookup kernel of the refinement loop, whose output differs slightly from that of the code before it. The whole check ran again on the kernel's code (`cleanroom-v2-fused-lookup/results.json` under `packaging/evidence/p150/wavefive-r7-9700x/`): every row keeps its verdict and every negative control still fails as required. The verdict above stays the first committed run's.
 - The code changed a third time: three more kernels and a conv3d block setting. The whole check ran again on that code and gives the same rows as the run before it (`round2-2026-12-22/cleanroom-v2/results.json` under `packaging/evidence/p150/wavefive-r7-9700x/`). The verdict above stays the first committed run's.
-- `results.tt-med.json` holds the rows of `results.json` in the tt-med result schema, written by `code/scripts/tt_med_results.py`; nothing is re-scored, and a host test checks every row against `results.json`.
+- The code changed a fourth time: `fast` went to HiFi4 and became the default, and `accurate` got its split front. The check ran again on that code on 2026-12-27 (`quiet-2026-12-27/v2.score.log` under `packaging/evidence/p150/wavefive-r7-9700x/`): the verdict is FAIL there too, and the default `fast` fails `fast/heldout/disp_pcc`. The verdict above stays the first committed run's.
+- `results.tt-med.json` holds the rows of `results.json` in the tt-med result schema, written by `code/scripts/tt_med_results.py`; nothing is re-scored, and a host test checks every row against `results.json`. The script also reads the run records `device_run.accurate.json` and `device_run.fast.json` and the date of a commit of the development history, none of which this repository ships, so it cannot be run again from a clone of this repository.
 
 ## Evidence
 
@@ -130,3 +136,8 @@ python code/scripts/cleanroom_v2.py score     # the verdicts, from the saved out
 ```
 
 The inputs are the ETH3D two-view training scenes of the splits in `code/scripts/eth3d.py`, which `code/scripts/fetch_samples.sh` downloads from eth3d.net for users who accept the ETH3D terms. The reference tensors are not shipped: compare the ones you recompute with the sha256 values in the manifest.
+
+- Replace each `<...>` in the block with your own path.
+- `fetch_samples.sh` also needs the `py7zr` Python package (`pip install py7zr`), which this port does not install.
+- `make_refs.py` needs a clean working tree. It writes the reference tensors to `eval/cache/v2/` (git-ignored) and overwrites `eval/v2/reference_manifest.v2.json` with your references, so compare with the committed copy (`git diff eval/v2/reference_manifest.v2.json`). It also writes `eval/v2/refs_meta.json` and `packaging/evidence/pc_cpu/refs_ground_truth.json`; the second holds errors against the ETH3D ground truth, so do not commit it.
+- `cleanroom_v2.py score` overwrites `cleanroom-v2/results.json` in your clone with your own verdicts.

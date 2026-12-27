@@ -20,11 +20,12 @@ import ttnn
 
 from ..host import decompositions as dec
 from ..reference.volume_oracle import gx_matrix
+from . import split
 from .lookup_kernel import fused_geo_lookup
 from .phase_shuffle import phase_shuffle
 from .rm_eltwise import rm_eltwise
 from .volume_kernel import fused_cost_volume
-from .profiles import PROFILES, Profile
+from .profiles import DEFAULT_PROFILE, PROFILES, Profile
 
 DRAM = ttnn.DRAM_MEMORY_CONFIG
 RM = ttnn.ROW_MAJOR_LAYOUT
@@ -51,13 +52,15 @@ class DT:
 class TTOps:
     name = "tt"
 
-    def __init__(self, device, profile: str | Profile = "accurate"):
+    def __init__(self, device, profile: str | Profile = DEFAULT_PROFILE):
         self.device = device
         self.profile = PROFILES[profile] if isinstance(profile, str) else profile
         self.part = "backbone"
         self.grid = device.compute_with_storage_grid_size()
         self.host_calls: dict[str, int] = {}
         self._consts: dict = {}
+        self.split_front = self.profile.front == "split"
+        self.input_dtype = ttnn.float32 if self.split_front else ttnn.bfloat16
 
     # ------------------------------------------------------------------ configuration
     def sync(self):
@@ -66,6 +69,16 @@ class TTOps:
     def begin(self, part: str):
         """Layers built after this call belong to `part` ('backbone' or 'refine') for the precision profile."""
         self.part = part
+
+    def _split_layer(self) -> bool:
+        """Whether a layer built now runs split precision: the front's layers (part 'backbone' covers the backbone,
+        the cost filtering and the classifier) of a `front="split"` profile. Composite ops follow their inputs'
+        dtype instead: in that profile the front's tensors are fp32."""
+        return self.split_front and self.part == "backbone"
+
+    def context_input(self, x: DT) -> DT:
+        """A front tensor as the context convs take it (they are not split: bf16)."""
+        return self._like(x, ttnn.typecast(x.t, ttnn.bfloat16)) if x.t.dtype == ttnn.float32 else x
 
     def _wdtype(self):
         name = self.profile.refine_weight_dtype if self.part == "refine" else self.profile.weight_dtype
@@ -82,9 +95,9 @@ class TTOps:
         return ttnn.from_torch(t.contiguous(), dtype=dtype, layout=ttnn.TILE_LAYOUT, device=self.device,
                                memory_config=DRAM)
 
-    def upload(self, x: torch.Tensor, dtype=ttnn.bfloat16) -> DT:
+    def upload(self, x: torch.Tensor, dtype=None) -> DT:
         shape = tuple(x.shape)
-        return DT(self._tile(x.float().reshape(1, 1, -1, shape[-1]), dtype), shape)
+        return DT(self._tile(x.float().reshape(1, 1, -1, shape[-1]), dtype or self.input_dtype), shape)
 
     def download(self, x: DT) -> torch.Tensor:
         t = ttnn.to_torch(x.t).float()
@@ -134,6 +147,8 @@ class TTOps:
 
     # ------------------------------------------------------------------ layers
     def linear(self, w, b=None, act=None):
+        if self._split_layer():
+            return self._split_linear(w, b, act)
         wt = self._tile(w.float().t().contiguous(), self._wdtype())
         bt = None if b is None else self._tile(b.float().reshape(1, -1))
         kcfg, cout = self._kcfg(), w.shape[0]
@@ -143,7 +158,34 @@ class TTOps:
             return self.act(DT(y, x.shape[:-1] + (cout,)), act)
         return run
 
+    def _split_linear(self, w, b=None, act=None):
+        wt = self._tile(dec.linear_weights(w))
+        bt = None if b is None else self._tile(b.float().reshape(1, -1), ttnn.float32)
+        kcfg, cout = self._kcfg("HiFi4"), w.shape[0]
+
+        def run(x: DT) -> DT:
+            y = ttnn.matmul(split.linear_input(x.t), wt, compute_kernel_config=kcfg, dtype=ttnn.float32,
+                            memory_config=DRAM)
+            if bt is not None:
+                y = ttnn.add(y, bt, memory_config=DRAM)
+            return self.act(DT(y, x.shape[:-1] + (cout,)), act)
+        return run
+
+    def _split_layernorm(self, w, b, eps):
+        """ttnn.layer_norm on fp32 is off by about 1.5e-3 (FPU), so this takes the eltwise and reduce ops, which keep
+        fp32."""
+        wt, bt = (self._tile(v.float().reshape(1, -1), ttnn.float32) for v in (w, b))
+
+        def run(x: DT) -> DT:
+            xc = ttnn.subtract(x.t, ttnn.mean(x.t, dim=3, keepdim=True))
+            var = ttnn.mean(ttnn.multiply(xc, xc), dim=3, keepdim=True)
+            y = ttnn.multiply(xc, ttnn.rsqrt(ttnn.add(var, eps)))
+            return self._like(x, ttnn.add(ttnn.multiply(y, wt), bt, memory_config=DRAM))
+        return run
+
     def layernorm(self, w, b, eps):
+        if self._split_layer():
+            return self._split_layernorm(w, b, eps)
         wt, bt = self._tile(w.float().reshape(1, -1)), self._tile(b.float().reshape(1, -1))
         kcfg = self._kcfg("HiFi4")
         return lambda x: self._like(x, ttnn.layer_norm(x.t, weight=wt, bias=bt, epsilon=eps,
@@ -153,6 +195,8 @@ class TTOps:
         cout, cin_g, kh, kw = w.shape
         if kh == kw == 1 and groups == 1 and stride == 1:
             return self.linear(w[:, :, 0, 0], b, act)
+        if self._split_layer():
+            return self._split_conv2d(dec.dense_conv_weights(w, groups), b, stride, padding, act)
         state = {"w": ttnn.from_torch(w.float(), dtype=ttnn.bfloat16),
                  "b": None if b is None else ttnn.from_torch(b.float().reshape(1, 1, 1, -1), dtype=ttnn.bfloat16)}
         wdtype, kcfg = self._wdtype(), self._kcfg()
@@ -172,7 +216,85 @@ class TTOps:
             return self.act(DT(y, (B, ho, wo, cout)), act)
         return run
 
+    def _plane(self, x: DT, cphys: int):
+        """A [1, 1, B * H * W, C] tile tensor as the row-major [B, 1, H, W, cphys] volume conv3d takes."""
+        B, H, W, C = x.shape
+        t = ttnn.to_layout(x.t, RM, memory_config=DRAM)
+        if C != cphys:
+            t = ttnn.pad(t, [(0, 0), (0, 0), (0, 0), (0, cphys - C)], 0.0)
+        return ttnn.reshape(t, (B, 1, H, W, cphys))
+
+    def _unplane(self, y, c_logical: int, act) -> DT:
+        """conv3d's row-major [B, 1, H, W, C] output back to a [1, 1, B * H * W, c_logical] tile tensor."""
+        B, _, H, W, C = y.shape
+        t = ttnn.to_layout(ttnn.reshape(y, (1, 1, B * H * W, C)), ttnn.TILE_LAYOUT, memory_config=DRAM)
+        if C != c_logical:
+            t = ttnn.slice(t, [0, 0, 0, 0], [1, 1, B * H * W, c_logical], memory_config=DRAM)
+        return self.act(DT(t, (B, H, W, c_logical)), act)
+
+    def _split_conv2d(self, w, b, stride, padding, act):
+        """A 2D conv as a split conv3d of depth one; `w` is dense [Cout, Cin, kh, kw]. A kernel too large for the
+        split's L1 buffers (the 9x9 depthwise) runs as the sum of convs over 3 of its rows each."""
+        from .blocking import SPLIT_MAX_KERNEL
+        cout, cin, kh, kw = w.shape
+        rows = kh if kh * kw <= SPLIT_MAX_KERNEL else 3
+        assert kh % rows == 0, (kh, rows)
+        vpad = padding if rows == kh else 0                 # the chunked form pads the input rows itself
+        parts = [self._conv3d_layer(w[:, :, i:i + rows, :].reshape(cout, cin, 1, rows, kw), b if i == 0 else None,
+                                    (1, stride, stride), (0, vpad, padding), split_operands=True)
+                 for i in range(0, kh, rows)]
+        cinp = parts[0][1]
+
+        def run(x: DT) -> DT:
+            B, H, W, _ = x.shape
+            if rows == kh:
+                return self._unplane(parts[0][0](self._plane(x, cinp), (1, H, W)), cout, act)
+            xv = ttnn.pad(self._plane(x, cinp), [(0, 0), (0, 0), (padding, padding), (0, 0), (0, 0)], 0.0)
+            take = (H + 2 * padding - kh) // stride * stride + rows          # input rows one chunk reads
+            out = None
+            for i, (run_vol, _, _) in zip(range(0, kh, rows), parts):
+                xs = ttnn.slice(xv, [0, 0, i, 0, 0], [B, 1, i + take, W, cinp])
+                y = run_vol(xs, (1, take, W))
+                _, _, Ho, Wo, C = y.shape
+                y = ttnn.to_layout(ttnn.reshape(y, (1, 1, B * Ho * Wo, C)), ttnn.TILE_LAYOUT, memory_config=DRAM)
+                out = y if out is None else ttnn.add(out, y, memory_config=DRAM)
+            return self._unplane(ttnn.reshape(ttnn.to_layout(out, RM, memory_config=DRAM), (B, 1, Ho, Wo, C)), cout, act)
+        return run
+
+    def _split_deconv2d(self, w, b, stride, padding, act):
+        """Stride-2 ConvTranspose2d as 4 parity convs with 2x2 kernels and a pixel shuffle, the 2D form of
+        `deconv3d`."""
+        assert stride == 2
+        cout = w.shape[1]
+        kcache: dict = {}
+
+        def run(x: DT) -> DT:
+            B, H, W, C = x.shape
+            if not kcache:
+                pads, subs = dec.phase_weights_2d(w.float(), padding, 0, (H, W))
+                kcache["pads"] = pads
+                kcache["phases"] = []
+                for a in itertools.product((0, 1), repeat=2):
+                    start, sub = subs[a]
+                    layer = self._conv3d_layer(sub.unsqueeze(2), b, 1, 0, split_operands=True)
+                    kcache["phases"].append((start, layer))
+            cinp = kcache["phases"][0][1][1]
+            (top, bottom), (left, right) = kcache["pads"]
+            xv = ttnn.pad(self._plane(x, cinp), [(0, 0), (0, 0), (top, bottom), (left, right), (0, 0)], 0.0)
+            ys = []
+            for (sh, sw), (run_vol, _, _) in kcache["phases"]:
+                xs = ttnn.slice(xv, [0, 0, sh, sw, 0], [B, 1, sh + H + 1, sw + W + 1, cinp])
+                ys.append(run_vol(xs, (1, H + 1, W + 1)))
+            cp = ys[0].shape[-1]
+            y = ttnn.concat(ys, dim=4, memory_config=DRAM)                        # [B, 1, H, W, (ah, aw, c)]
+            y = ttnn.reshape(y, (B, H, W, 2, 2, cp))
+            y = ttnn.permute(y, (0, 1, 3, 2, 4, 5))
+            return self._unplane(ttnn.reshape(y, (B, 1, 2 * H, 2 * W, cp)), cout, act)
+        return run
+
     def deconv2d(self, w, b=None, stride=2, padding=1, act=None):
+        if self._split_layer():
+            return self._split_deconv2d(w, b, stride, padding, act)
         cin, cout, kh, kw = w.shape
         state = {"w": ttnn.from_torch(w.float(), dtype=ttnn.bfloat16),
                  "b": None if b is None else ttnn.from_torch(b.float().reshape(1, 1, 1, -1), dtype=ttnn.bfloat16)}
@@ -205,9 +327,11 @@ class TTOps:
         B, D, H, W, C = y.shape
         return DT(ttnn.reshape(y, (1, 1, B * D * H * W, C)), (B, D, H, W, c_logical))
 
-    def _conv3d_layer(self, w, b, stride, padding):
-        """conv3d with weights padded to 32-multiples on both channel axes; output keeps zero pad channels."""
-        from .blocking import conv3d_blocking
+    def _conv3d_layer(self, w, b, stride, padding, split_operands: bool = False):
+        """conv3d with weights padded to 32-multiples on both channel axes; output keeps zero pad channels.
+        With `split_operands` the activation, output and bias are fp32 and the weight is W_hi + W_lo
+        (tt/split.py, conv3d's own fp32 operand split)."""
+        from .blocking import SPLIT_MAX_KERNEL, conv3d_blocking
         cout, cin = w.shape[:2]
         cinp, coutp = pad32(cin), pad32(cout)
         wp = torch.zeros(coutp, cinp, *w.shape[2:])
@@ -218,27 +342,56 @@ class TTOps:
         kernel = tuple(w.shape[2:])
         stride = (stride,) * 3 if isinstance(stride, int) else tuple(stride)
         padding = (padding,) * 3 if isinstance(padding, int) else tuple(padding)
-        bt = ttnn.from_torch(bp.reshape(1, -1), device=self.device, dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT)
+        if split_operands and math.prod(kernel) > SPLIT_MAX_KERNEL:
+            assert stride == kernel and padding == (0, 0, 0), (kernel, stride, padding)
+            return self._split_patch_conv(wp, bp, kernel), cinp, cout
+        dtype = ttnn.float32 if split_operands else ttnn.bfloat16
+        bt = ttnn.from_torch(bp.reshape(1, -1), device=self.device, dtype=dtype, layout=ttnn.TILE_LAYOUT)
         kcfg, wdtype, prepared = self._kcfg(), self._wdtype(), {}
+        weights = [wp]
+        if split_operands:
+            kcfg, wdtype, weights = self._kcfg("HiFi4"), ttnn.float32, list(dec.split_host(wp))
 
         def run_vol(xv, dhw):
             out = tuple((i + 2 * p - k) // s + 1 for i, k, s, p in zip(dhw, kernel, stride, padding))
-            cin_b, cout_b, t_b, h_b, w_b = conv3d_blocking(cinp, coutp, kernel, out, stride)
+            cin_b, cout_b, t_b, h_b, w_b = conv3d_blocking(cinp, coutp, kernel, out, stride, split_operands)
             if cin_b not in prepared:
-                prepared[cin_b] = ttnn.experimental.prepare_conv3d_weights(
-                    weight_tensor=ttnn.from_torch(wp, dtype=ttnn.bfloat16), groups=1, C_in_block=cin_b,
-                    alignment=32, device=self.device)
+                prepared[cin_b] = [ttnn.experimental.prepare_conv3d_weights(
+                    weight_tensor=ttnn.from_torch(v.contiguous(), dtype=dtype), groups=1, C_in_block=cin_b,
+                    alignment=32, device=self.device) for v in weights]
             cfg = ttnn.Conv3dConfig(weights_dtype=wdtype, output_layout=ttnn.ROW_MAJOR_LAYOUT, T_out_block=t_b,
                                     H_out_block=h_b, W_out_block=w_b, C_in_block=cin_b, C_out_block=cout_b,
-                                    compute_with_storage_grid_size=self.grid)
+                                    compute_with_storage_grid_size=self.grid,
+                                    **({"enable_fp32_operand_split": True} if split_operands else {}))
+            lo = {"weight_lo_tensor": prepared[cin_b][1]} if split_operands else {}
             return ttnn.experimental.conv3d(
-                input_tensor=xv, weight_tensor=prepared[cin_b], device=self.device, bias_tensor=bt,
-                dtype=ttnn.bfloat16, output_channels=coutp, kernel_size=kernel, stride=stride, padding=padding,
-                config=cfg, compute_kernel_config=kcfg, memory_config=DRAM)
+                input_tensor=xv, weight_tensor=prepared[cin_b][0], device=self.device, bias_tensor=bt,
+                dtype=dtype, output_channels=coutp, kernel_size=kernel, stride=stride, padding=padding,
+                config=cfg, compute_kernel_config=kcfg, memory_config=DRAM, **lo)
         return run_vol, cinp, cout
 
+    def _split_patch_conv(self, wp, bp, kernel):
+        """A conv3d with stride = kernel as a split linear over its patches (the 4x4x4 kernel does not fit conv3d's
+        split in L1), with `_conv3d_layer`'s run(xv, dhw) contract."""
+        coutp, cinp = wp.shape[:2]
+        kd, kh, kw = kernel
+        linear = self._split_linear(dec.patch_weights(wp), bp)
+
+        def run_vol(xv, dhw):
+            B = xv.shape[0]
+            D, H, W = dhw
+            d, h, w = D // kd, H // kh, W // kw
+            t = ttnn.reshape(xv, (B * D, H, w, kw * cinp))                  # host/decompositions.py `patches`
+            t = ttnn.permute(ttnn.reshape(t, (B * D, h, kh, w, kw * cinp)), (0, 1, 3, 2, 4))
+            t = ttnn.permute(ttnn.reshape(t, (B * d, kd, h * w, kh * kw * cinp)), (0, 2, 1, 3))
+            t = ttnn.to_layout(ttnn.reshape(t, (1, 1, B * d * h * w, kd * kh * kw * cinp)), ttnn.TILE_LAYOUT,
+                               memory_config=DRAM)
+            y = linear(DT(t, (B, d * h * w, kd * kh * kw * cinp))).t
+            return ttnn.reshape(ttnn.to_layout(y, RM, memory_config=DRAM), (B, d, h, w, coutp))
+        return run_vol
+
     def conv3d(self, w, b=None, stride=1, padding=0, act=None):
-        run_vol, cinp, cout = self._conv3d_layer(w, b, stride, padding)
+        run_vol, cinp, cout = self._conv3d_layer(w, b, stride, padding, split_operands=self._split_layer())
 
         def run(x: DT) -> DT:
             y = run_vol(self._vol_in(x, cinp), x.shape[1:4])
@@ -251,6 +404,7 @@ class TTOps:
         assert stride == 2
         cin, cout = w.shape[:2]
         cache: dict = {}
+        split_operands = self._split_layer()          # the phase layers are built at the first forward
 
         def run(x: DT) -> DT:
             B, D, H, W, _ = x.shape
@@ -260,7 +414,7 @@ class TTOps:
                 cache["phases"] = []
                 for i, a in enumerate(itertools.product((0, 1), repeat=3)):
                     start, sub = subs[a]
-                    layer = self._conv3d_layer(sub, b, 1, 0)
+                    layer = self._conv3d_layer(sub, b, 1, 0, split_operands=split_operands)
                     cache["phases"].append((start, layer))
             pads = cache["pads"]
             cinp = cache["phases"][0][1][1]
@@ -270,6 +424,12 @@ class TTOps:
             for (sd, sh, sw), (run_vol, _, _) in cache["phases"]:
                 xs = ttnn.slice(xv, [0, sd, sh, sw, 0], [B, sd + D + 1, sh + H + 1, sw + W + 1, cinp])
                 ys.append(run_vol(xs, (D + 1, H + 1, W + 1)))
+            if split_operands:                        # phase_shuffle's kernel is bf16 only
+                cp = ys[0].shape[-1]
+                y = ttnn.concat(ys, dim=4, memory_config=DRAM)            # [B, D, H, W, (ad, ah, aw, c)]
+                y = ttnn.reshape(y, (B * D, H, W, 2, 2, 2 * cp))
+                y = ttnn.permute(y, (0, 3, 1, 4, 2, 5))
+                return self.act(self._vol_out(ttnn.reshape(y, (B, 2 * D, 2 * H, 2 * W, cp)), None, cout), act)
             return self._vol_out(phase_shuffle(ys, act), None, cout)
         return run
 
@@ -277,7 +437,7 @@ class TTOps:
     def act(self, x: DT, kind):
         if kind is None:
             return x
-        if x.t.layout == RM and kind in ("relu", "leaky"):
+        if x.t.layout == RM and x.t.dtype == ttnn.bfloat16 and kind in ("relu", "leaky"):
             return self._like(x, rm_eltwise(x.t, kind))
         t = self._tiled(x).t
         y = {"relu": lambda: ttnn.relu(t), "leaky": lambda: ttnn.leaky_relu(t, negative_slope=0.01),
@@ -286,6 +446,8 @@ class TTOps:
         return self._like(x, y)
 
     def add(self, a: DT, b: DT, act=None) -> DT:
+        if ttnn.float32 in (a.t.dtype, b.t.dtype):
+            a, b = self._tiled(a), self._tiled(b)        # rm_eltwise is bf16 only; fp32 adds run on the SFPU
         if RM in (a.t.layout, b.t.layout):
             mode = {None: "add", "relu": "add_relu"}[act]
             return self._like(a, rm_eltwise(self._rows_rm(a), mode, self._rows_rm(b)))
@@ -315,6 +477,12 @@ class TTOps:
             c0 += s
         return out
 
+    @staticmethod
+    def _exp_shifted(t):
+        """exp(t - max(t)) over the last dim; with the sum this is a softmax in ops that keep fp32 (ttnn.softmax is
+        off by about 1.3e-3 per element on fp32)."""
+        return ttnn.exp(ttnn.subtract(t, ttnn.max(t, dim=3, keepdim=True)))
+
     def softmax(self, x: DT, dim=-1):
         assert dim == -1
         return self._like(x, ttnn.softmax(x.t, dim=-1, numeric_stable=True, compute_kernel_config=self._kcfg("HiFi4")))
@@ -326,7 +494,8 @@ class TTOps:
         xc = ttnn.subtract(t, mean)
         var = ttnn.mean(ttnn.multiply(xc, xc), dim=2, keepdim=True)
         y = ttnn.multiply(xc, ttnn.rsqrt(ttnn.add(var, eps)))
-        y = ttnn.typecast(ttnn.reshape(y, (1, 1, B * H * W, C)), ttnn.bfloat16)
+        y = ttnn.reshape(y, (1, 1, B * H * W, C))
+        y = y if x.t.dtype == ttnn.float32 else ttnn.typecast(y, ttnn.bfloat16)
         return self.act(self._like(x, y), act)
 
     def channel_attention(self, x: DT, fc1, fc2):
@@ -350,6 +519,8 @@ class TTOps:
         if g.shape[-1] != cp:
             g = ttnn.pad(g, [(0, 0), (0, 0), (0, 0), (0, cp - g.shape[-1])], 0.0)
         g = ttnn.reshape(g, (1, 1, H * W, cp))
+        if cv.t.dtype == ttnn.float32:
+            cv = self._tiled(cv)
         if cv.t.layout == RM:
             return DT(rm_eltwise(cv.t, "gate", ttnn.to_layout(g, RM, memory_config=DRAM)), cv.shape)
         y = ttnn.multiply(ttnn.reshape(cv.t, (1, D, H * W, cp)), g, memory_config=DRAM)
@@ -365,16 +536,24 @@ class TTOps:
         q = ttnn.slice(t, [0, 0, 0, 0], [B, heads, ch, N])
         k = ttnn.slice(t, [0, heads, 0, 0], [B, 2 * heads, ch, N])
         v = ttnn.slice(t, [0, 2 * heads, 0, 0], [B, 3 * heads, ch, N])
+        fp32 = x.t.dtype == ttnn.float32
         q32, k32 = ttnn.typecast(q, ttnn.float32), ttnn.typecast(k, ttnn.float32)
         qn = ttnn.multiply(q32, ttnn.rsqrt(ttnn.maximum(ttnn.sum(ttnn.multiply(q32, q32), dim=3, keepdim=True), 1e-24)))
         kn = ttnn.multiply(k32, ttnn.rsqrt(ttnn.maximum(ttnn.sum(ttnn.multiply(k32, k32), dim=3, keepdim=True), 1e-24)))
         kcfg = self._kcfg("HiFi4")
-        attn = ttnn.matmul(ttnn.typecast(qn, ttnn.bfloat16), ttnn.typecast(kn, ttnn.bfloat16), transpose_b=True,
-                           compute_kernel_config=kcfg, dtype=ttnn.float32)
+        if fp32:
+            attn = split.matmul(qn, kn, kcfg, transpose_b=True)
+        else:
+            attn = ttnn.matmul(ttnn.typecast(qn, ttnn.bfloat16), ttnn.typecast(kn, ttnn.bfloat16), transpose_b=True,
+                               compute_kernel_config=kcfg, dtype=ttnn.float32)
         temp = self._const(("xca_temp", id(temperature), B), lambda: self._tile(
             temperature.float().reshape(1, heads, 1, 1).expand(B, heads, 1, 1).contiguous(), ttnn.float32))
-        attn = ttnn.softmax(ttnn.multiply(attn, temp), dim=-1, numeric_stable=True, compute_kernel_config=kcfg)
-        o = ttnn.matmul(ttnn.typecast(attn, ttnn.bfloat16), v, compute_kernel_config=kcfg, dtype=ttnn.bfloat16)
+        if fp32:
+            ex = self._exp_shifted(ttnn.multiply(attn, temp))
+            o = split.matmul(ttnn.multiply(ex, ttnn.reciprocal(ttnn.sum(ex, dim=3, keepdim=True))), v, kcfg)
+        else:
+            attn = ttnn.softmax(ttnn.multiply(attn, temp), dim=-1, numeric_stable=True, compute_kernel_config=kcfg)
+            o = ttnn.matmul(ttnn.typecast(attn, ttnn.bfloat16), v, compute_kernel_config=kcfg, dtype=ttnn.bfloat16)
         o = ttnn.permute(o, (0, 3, 1, 2))                                  # [B, N, h, ch]
         o = ttnn.reshape(o, (1, 1, B * N, C))
         return proj(DT(o, (B, N, C)))
@@ -408,10 +587,15 @@ class TTOps:
             return l, r
         GT = self._const(("group_t", C, groups), lambda: self._tile(self.download_group_t(C, groups), ttnn.float32))
 
+        if fl.t.dtype == ttnn.float32:
+            mm = lambda a, c: split.matmul_const(a, c, kcfg)
+        else:
+            mm = lambda a, c: ttnn.matmul(a, c, compute_kernel_config=kcfg)
+
         def unit(t):
-            n2 = ttnn.matmul(ttnn.multiply(t, t), G, compute_kernel_config=kcfg)
+            n2 = mm(ttnn.multiply(t, t), G)
             inv = ttnn.rsqrt(ttnn.maximum(n2, 1e-24))
-            return ttnn.multiply(t, ttnn.matmul(inv, GT, compute_kernel_config=kcfg))
+            return ttnn.multiply(t, mm(inv, GT))
         return unit(l), unit(r)
 
     def cost_volume(self, fl: DT, fr: DT, pl: DT, pr: DT, maxdisp: int, groups: int, normalize: bool = True,
@@ -419,8 +603,9 @@ class TTOps:
         """[gwc_volume | concat_volume] along channels, [1, D, H, W, groups + 2P] bf16, as one fused kernel
         (tt/volume_kernel.py, math in reference/volume_oracle.py) on the same fp32 l, r as gwc_volume. shift != 0 (the
         'gwc_shift' negative control) shifts the gwc part by d + shift but the concat part by d, which the kernel's
-        single window does not do, so it keeps the per-disparity ttnn path."""
-        if shift:
+        single window does not do, so it keeps the per-disparity ttnn path. In the split profile (fp32 features)
+        the volume is fp32 and also takes the per-disparity path: the kernel packs bf16."""
+        if shift or fl.t.dtype == ttnn.float32:
             return self.cat([self.gwc_volume(fl, fr, maxdisp, groups, normalize, shift),
                              self.concat_volume(pl, pr, maxdisp)])
         _, H, W, C = fl.shape
@@ -439,8 +624,9 @@ class TTOps:
         planes = []
         shifted = self._shifter(r, H, W, C, maxdisp + shift)
         for d in range(maxdisp):
-            rs = shifted(d + shift)
-            planes.append(ttnn.matmul(ttnn.multiply(l, rs), G, compute_kernel_config=kcfg, dtype=ttnn.bfloat16))
+            m = ttnn.multiply(l, shifted(d + shift))
+            planes.append(split.matmul_const(m, G, kcfg) if fl.t.dtype == ttnn.float32 else
+                          ttnn.matmul(m, G, compute_kernel_config=kcfg, dtype=ttnn.bfloat16))
         vol = ttnn.concat(planes, dim=2)
         return DT(vol, (1, maxdisp, H, W, groups))
 
@@ -506,24 +692,28 @@ class TTOps:
         cv = self._tiled(cv)
         x = ttnn.transpose(ttnn.reshape(cv.t, (1, D, H * W, cp)), 1, 2)             # [1, HW, D, cp]
         x = ttnn.slice(ttnn.reshape(x, (1, 1, T, cp)), [0, 0, 0, 0], [1, 1, T, C])
-        pos = self._const(("dpos", D, H * W), lambda: self._tile(p["pos"][:D].float().repeat(H * W, 1).reshape(1, 1, T, C)))
+        fp32 = cv.t.dtype == ttnn.float32
+        pos = self._const(("dpos", D, H * W), lambda: self._tile(
+            p["pos"][:D].float().repeat(H * W, 1).reshape(1, 1, T, C), x.dtype))
         x = DT(ttnn.add(x, pos), (1, T, C))
         q, kk, v = p["q"](x).t, p["k"](x).t, p["v"](x).t
-        scores = [ttnn.matmul(ttnn.multiply(q, ttnn.matmul(kk, k["S"][j], compute_kernel_config=kcfg)), k["G"],
-                              compute_kernel_config=kcfg, dtype=ttnn.float32) for j in range(heads)]
+        if fp32:
+            mm = lambda a_, c, **_: split.matmul_const(a_, c, kcfg)
+        else:
+            mm = lambda a_, c, **kw: ttnn.matmul(a_, c, compute_kernel_config=kcfg, **kw)
+        scores = [mm(ttnn.multiply(q, mm(kk, k["S"][j])), k["G"], dtype=ttnn.float32) for j in range(heads)]
         scores = [ttnn.multiply(s_, 1.0 / math.sqrt(C // heads)) for s_ in scores]    # j -> [1, 1, T, i]
         m = scores[0]
         for s_ in scores[1:]:
             m = ttnn.maximum(m, s_)                                                       # max over j, per i
         ex = ttnn.exp(ttnn.concat([ttnn.subtract(s_, m) for s_ in scores], dim=3))      # [1, 1, T, (j, i)]
-        den = ttnn.matmul(ttnn.matmul(ex, k["Sum"], compute_kernel_config=kcfg), k["Rep"], compute_kernel_config=kcfg)
+        den = mm(mm(ex, k["Sum"]), k["Rep"])
         a = ttnn.multiply(ex, ttnn.reciprocal(den))
         o = None
         for j in range(heads):
-            term = ttnn.multiply(ttnn.matmul(a, k["E"][j], compute_kernel_config=kcfg),
-                                 ttnn.matmul(v, k["S"][j], compute_kernel_config=kcfg, dtype=ttnn.float32))
+            term = ttnn.multiply(mm(a, k["E"][j]), mm(v, k["S"][j], dtype=ttnn.float32))
             o = term if o is None else ttnn.add(o, term)
-        o = DT(ttnn.typecast(o, ttnn.bfloat16), (1, T, C))
+        o = DT(o if fp32 else ttnn.typecast(o, ttnn.bfloat16), (1, T, C))
         x = p["norm1"](self.add(x, p["out"](o)))
         x = p["norm2"](self.add(x, p["fc2"](p["fc1"](x))))
         y = ttnn.transpose(ttnn.reshape(x.t, (1, H * W, D, C)), 1, 2)                # [1, D, HW, C]
@@ -547,7 +737,8 @@ class TTOps:
             # 8.6 ms of the 268 ms forward (profile_ops.py); as one [b*c, n] x [n, 4n] product it spreads over the grid.
             _, b, n, c = t.shape
             t = ttnn.reshape(ttnn.transpose(t, -2, -1), (1, 1, b * c, n))
-            t = ttnn.matmul(t, m, compute_kernel_config=kcfg, dtype=ttnn.bfloat16)
+            t = (split.matmul_const(t, m, kcfg) if t.dtype == ttnn.float32 else
+                 ttnn.matmul(t, m, compute_kernel_config=kcfg, dtype=ttnn.bfloat16))
             return ttnn.transpose(ttnn.reshape(t, (1, b, c, 4 * n)), -2, -1)
         t = along_last_but_one(ttnn.reshape(x.t, (1, 1, D, H * W * cp)), md)          # [1, 1, 4D, HWc]
         t = along_last_but_one(ttnn.reshape(t, (1, 4 * D, H, W * cp)), mh)            # [1, 4D, 4H, Wc]
@@ -559,6 +750,13 @@ class TTOps:
         x = ttnn.slice(self._tiled(logits).t, [0, 0, 0, 0], [1, 1, D * H * W, 1])
         x = ttnn.typecast(ttnn.reshape(x, (1, 1, D, H * W)), ttnn.float32)
         x = ttnn.transpose(x, 2, 3)                                         # [1, 1, HW, D]
+        if logits.t.dtype == ttnn.float32:          # softmax and the ramp product without the FPU's matmul
+            ex = self._exp_shifted(x)
+            row = self._const(("ramp_row", D), lambda: self._tile(
+                torch.arange(D, dtype=torch.float32).reshape(1, D), ttnn.float32))
+            den = ttnn.sum(ex, dim=3, keepdim=True)
+            disp = ttnn.divide(ttnn.sum(ttnn.multiply(ex, row), dim=3, keepdim=True), den)
+            return DT(ttnn.multiply(ex, ttnn.reciprocal(den)), (B, H, W, D)), DT(disp, (B, H, W, 1))
         prob = ttnn.softmax(x, dim=-1, numeric_stable=True, compute_kernel_config=self._kcfg("HiFi4"))
         ramp = self._const(("ramp", D), lambda: self._tile(torch.arange(D, dtype=torch.float32).reshape(D, 1),
                                                             ttnn.float32))
@@ -619,6 +817,8 @@ class TTOps:
         B, D, H, W, C = geo.shape
         geo = self._tiled(geo)
         gt = geo.t if geo.t.shape[-1] == pad32(C) else self._pad_last(geo.t)
+        if gt.dtype == ttnn.float32:                 # the lookup sources are bf16, as the conv3d output is in bf16
+            gt = ttnn.typecast(gt, ttnn.bfloat16)
         N, cp, K = H * W, pad32(C), 2 * radius + 1
         assert cp == 32, cp
         g = ttnn.transpose(ttnn.reshape(gt, (1, D, N, cp)), 1, 2)               # [1, N, D, cp]

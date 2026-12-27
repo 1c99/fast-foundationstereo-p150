@@ -15,8 +15,8 @@ CQ = 0
 
 
 class TracedFFS:
-    """The inputs live on the device as row-major [1, 1, H*W, 3] bf16 (a tenth of the bytes of the tiled form, and no
-    host tilize); the trace tilizes them, runs the model and reshapes the disparity to [1, 1, H, W], so the read-back
+    """The inputs live on the device as row-major [1, 1, H*W, 3] in the ops' input dtype (bf16, or fp32 in the split
+    profile; a tenth of the bytes of the tiled form, and no host tilize); the trace tilizes them, runs the model and reshapes the disparity to [1, 1, H, W], so the read-back
     is the H*W values alone."""
 
     def __init__(self, model, ops):
@@ -24,7 +24,7 @@ class TracedFFS:
         self.inputs = self.output = self.trace_id = self.shape = None
 
     def _host(self, x):
-        return ttnn.from_torch(x.float().reshape(1, 1, -1, x.shape[-1]), dtype=ttnn.bfloat16,
+        return ttnn.from_torch(x.float().reshape(1, 1, -1, x.shape[-1]), dtype=self.ops.input_dtype,
                                layout=ttnn.ROW_MAJOR_LAYOUT)
 
     def _forward(self):

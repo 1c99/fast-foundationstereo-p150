@@ -29,7 +29,9 @@ def kernel_volume(dev, rec):
     import ttnn
     from tt_ffs.tt.ops import TTOps
     ops = TTOps(dev, rec["profile"])
-    vol = ops.cost_volume(*(ops.upload(rec[k]) for k in ("fl", "fr", "pl", "pr")), rec["maxdisp"], rec["groups"])
+    # bf16 inputs take the fused kernel (the split profile's fp32 features keep the per-disparity path)
+    vol = ops.cost_volume(*(ops.upload(rec[k], ttnn.bfloat16) for k in ("fl", "fr", "pl", "pr")), rec["maxdisp"],
+                          rec["groups"])
     return ttnn.to_torch(vol.t).reshape(-1, vol.c).to(torch.bfloat16)
 
 

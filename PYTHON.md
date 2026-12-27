@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from tt_ffs.api import FastFoundationStereo
 
-m = FastFoundationStereo.from_pretrained(backend="tt", profile="accurate")
+m = FastFoundationStereo.from_pretrained(backend="tt", profile="fast")
 left = np.asarray(Image.open("left.png").convert("RGB"))       # rectified pair, same size, uint8
 right = np.asarray(Image.open("right.png").convert("RGB"))
 out = m.predict(left, right)
@@ -17,7 +17,7 @@ m.close()
 | argument | env | values | default |
 | --- | --- | --- | --- |
 | `backend` | `FFS_BACKEND` | `tt` (p150), `cpu_fp32` (fp32 CPU backend) | `tt` |
-| `profile` | `FFS_PROFILE` | `accurate`, `fast` | `accurate` |
+| `profile` | `FFS_PROFILE` | `fast`, `accurate` | `fast` |
 | `weights_path` | `FFS_WEIGHTS_PATH` | a local `model_best_bp2_serialize.pth` (sha256-checked) | download the pinned Hub revision |
 | `trace` | | capture the forward as one metal trace at start | `True` |
 

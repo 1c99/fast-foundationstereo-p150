@@ -27,7 +27,8 @@ def inputs(dev):
     from tt_ffs.tt import ops as ops_mod
     rec = torch.load(sorted(Path(os.environ["FFS_VOL_CAP"]).glob("*.pt"))[0])
     ops = ops_mod.TTOps(dev, rec["profile"])
-    args = (*(ops.upload(rec[k]) for k in ("fl", "fr", "pl", "pr")), rec["maxdisp"], rec["groups"])
+    import ttnn
+    args = (*(ops.upload(rec[k], ttnn.bfloat16) for k in ("fl", "fr", "pl", "pr")), rec["maxdisp"], rec["groups"])
     seen, kernel = [], ops_mod.fused_cost_volume
     ops_mod.fused_cost_volume = lambda *a: seen.append(a)
     ops.cost_volume(*args)

@@ -31,6 +31,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "code")]
 
+from tt_ffs.tt.profiles import DEFAULT_PROFILE  # noqa: E402
+
 # (owner, attribute) -> stage name. "net" is the FFSNetwork instance, "ops" the TTOps instance.
 STAGES = (
     ("net", "features", "backbone"),
@@ -232,7 +234,7 @@ def summarize(logs: Path, top: int = 40) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--profile", default="accurate")
+    ap.add_argument("--profile", default=DEFAULT_PROFILE)
     ap.add_argument("--replays", type=int, default=2)
     ap.add_argument("--every", type=int, default=20)
     ap.add_argument("--summarize", type=Path)

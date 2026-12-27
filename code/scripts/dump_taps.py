@@ -21,6 +21,8 @@ HERE = Path(__file__).resolve().parent
 CODE = Path(os.environ.get("FFS_CODE", HERE.parent))     # another checkout's code/ dir, for an A/B of two trees
 sys.path[:0] = [str(CODE / "scripts"), str(CODE)]
 
+from tt_ffs.tt.profiles import DEFAULT_PROFILE  # noqa: E402
+
 
 def ulp_diff(a: torch.Tensor, b: torch.Tensor) -> int:
     ia = a.bfloat16().contiguous().view(torch.int16).int()
@@ -54,7 +56,7 @@ def compare(pa: Path, pb: Path) -> int:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scenes", nargs="*")
-    ap.add_argument("--profile", default="accurate")
+    ap.add_argument("--profile", default=DEFAULT_PROFILE)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--compare", nargs=2, type=Path)
     a = ap.parse_args()

@@ -1,0 +1,56 @@
+{
+ "note": "copied from the files of the quiet run of 2026-12-27 (and the fresh check's results.json); nothing is computed but row counts. speed: medians of 4 runs, N=20 each, traced; release = the code of this release, before = the development code before it (fast at HiFi2).",
+ "source_sha256": {
+  "speed.summary.txt": "ff98fb280151c41c03c4090030463b1e06599f8cc6ca1b6b62179ea94654e694",
+  "speed.load.tsv": "c47553d14566dab4e2619d40037a5874fbb70cf592f044cbfdcc710017496c4b",
+  "v2.score.log": "e92b183b1b603c4c0ac864d67deba13e52b479fd1bbb9d487aed358b9d361a99",
+  "e2e.log": "501f352dbf8ceecc1e2efed5692baa9942a16000e1325e0cc98ec47ca73bb858"
+ },
+ "speed": {
+  "fast": {
+   "before": {
+    "device_ms": 134.21,
+    "end_to_end_ms": 151.26
+   },
+   "release": {
+    "device_ms": 135.31,
+    "end_to_end_ms": 152.27
+   }
+  },
+  "accurate": {
+   "before": {
+    "device_ms": 331.84,
+    "end_to_end_ms": 347.87
+   },
+   "release": {
+    "device_ms": 331.85,
+    "end_to_end_ms": 347.82
+   }
+  }
+ },
+ "seen": {
+  "fast": {
+   "rows": 28,
+   "pass": 27
+  },
+  "accurate": {
+   "rows": 28,
+   "pass": 28
+  }
+ },
+ "default_fail": {
+  "device": 0.9998788368925889,
+  "ref_bf16": 0.9999351542314563,
+  "bound": 0.00010726865281556307
+ },
+ "fresh": {
+  "fast": {
+   "rows": 28,
+   "pass": 28
+  },
+  "accurate": {
+   "rows": 28,
+   "pass": 28
+  }
+ }
+}

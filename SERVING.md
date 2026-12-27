@@ -4,7 +4,7 @@
 
 ```bash
 pip install -e '.[server]'                      # plus tt-metal v0.81.0-rc1 (18b718f8) with ttnn for the tt backend
-export FFS_BACKEND=tt FFS_PROFILE=accurate
+export FFS_BACKEND=tt FFS_PROFILE=fast
 python -m uvicorn tt_ffs.server.app:app --port 20000
 python code/tt_ffs/server/smoke_test.py --url http://localhost:20000 --wait 900 --expect-backend tt
 ```
@@ -15,7 +15,7 @@ python code/tt_ffs/server/smoke_test.py --url http://localhost:20000 --wait 900 
 
 ```bash
 tt-model package --container tt-model.yaml --out out
-bash code/scripts/container_smoke.sh out/fast-foundationstereo-p150 20000 --profile accurate
+bash code/scripts/container_smoke.sh out/fast-foundationstereo-p150 20000 --profile fast
 ```
 
 ## HTTP contract
@@ -35,7 +35,7 @@ in progress; 500 with the detail when inference fails or returns a non-finite va
 | variable | meaning | default |
 | --- | --- | --- |
 | `FFS_BACKEND` | `tt` or `cpu_fp32` | `tt` |
-| `FFS_PROFILE` | `accurate` or `fast` | `accurate` |
+| `FFS_PROFILE` | `fast` or `accurate` | `fast` |
 | `FFS_WEIGHTS_PATH` | a local `model_best_bp2_serialize.pth` instead of the Hub download (sha256-checked) | unset |
 | `TT_WEIGHTS_REVISION` | the weights commit (the launcher's `TT_MODEL_WEIGHTS_REVISION` wins) | the pinned commit |
 | `TT_DISPATCH_CORE_TYPE` | `auto`, `worker` or `eth` | `auto` (worker on the pinned tt-metal) |
